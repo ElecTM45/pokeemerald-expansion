@@ -166,6 +166,9 @@ const u16 gTrainerPalette_PokefanF[] = INCGFX_U16("graphics/trainers/front_pics/
 const u32 gTrainerFrontPic_Youngster[] = INCGFX_U32("graphics/trainers/front_pics/youngster.png", ".4bpp.smol");
 const u16 gTrainerPalette_Youngster[] = INCGFX_U16("graphics/trainers/front_pics/youngster.png", ".gbapal");
 
+// From Pokémon Platinum (pret/pokeplatinum): its 80x80 sprite cropped to 64x64 (head to knees)
+const u32 gTrainerFrontPic_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia.png", ".4bpp.smol");
+const u16 gTrainerPalette_ChampionCynthia[] = INCGFX_U16("graphics/trainers/front_pics/champion_cynthia.png", ".gbapal");
 const u32 gTrainerFrontPic_ChampionWallace[] = INCGFX_U32("graphics/trainers/front_pics/champion_wallace.png", ".4bpp.smol");
 const u16 gTrainerPalette_ChampionWallace[] = INCGFX_U16("graphics/trainers/front_pics/champion_wallace.png", ".gbapal");
 
@@ -1225,5 +1228,9 @@ const struct TrainerPicInfo gTrainerPicInfo[TRAINER_PIC_COUNT] =
     [TRAINER_PIC_PAINTER_FRLG] =
     {
         .frontPic = TRAINER_FRONT_PIC(gTrainerFrontPic_PainterFrlg, gTrainerPalette_PainterFrlg),
+    },
+    [TRAINER_PIC_CHAMPION_CYNTHIA] =
+    {
+        .frontPic = TRAINER_FRONT_PIC(gTrainerFrontPic_ChampionCynthia, gTrainerPalette_ChampionCynthia),
     },
 };

@@ -16877,3 +16877,82 @@ Double Battle: No
 Kyogre
 Level: 5
 IVs: 0 HP / 0 Atk / 0 Def / 0 SpA / 0 SpD / 0 Spe
+
+/*
+Cynthia, the Sinnoh Champion, from Pokémon Platinum (pret/pokeplatinum,
+res/trainers/data/champion_cynthia.json): same Pokémon, levels and moves.
+Adapted to this game: Garchomp holds its Mega Stone instead of a Sitrus Berry
+(which goes to Milotic), the others hold items, abilities and natures are set,
+and the AI is the expansion's Smart Trainer with Garchomp as her ace.
+IVs of 30 match Platinum's iv_scale of 250.
+*/
+=== TRAINER_CYNTHIA ===
+Name: CYNTHIA
+Class: Champion
+Pic: Champion Cynthia
+Gender: Female
+Music: Female
+Items: Full Restore / Full Restore / Full Restore / Full Restore
+Double Battle: No
+AI: Smart Trainer / Ace Pokemon
+Mugshot: Yellow
+
+Spiritomb @ Leftovers
+Level: 58
+Ability: Pressure
+Nature: Modest
+IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
+- Dark Pulse
+- Psychic
+- Silver Wind
+- Shadow Ball
+
+Roserade @ Black Sludge
+Level: 58
+Ability: Natural Cure
+Nature: Timid
+IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
+- Energy Ball
+- Sludge Bomb
+- Toxic
+- Extrasensory
+
+Togekiss @ Wise Glasses
+Level: 60
+Ability: Serene Grace
+Nature: Modest
+IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
+- Air Slash
+- Aura Sphere
+- Water Pulse
+- Shock Wave
+
+Lucario @ Expert Belt
+Level: 60
+Ability: Inner Focus
+Nature: Naive
+IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
+- Aura Sphere
+- Extreme Speed
+- Shadow Ball
+- Stone Edge
+
+Milotic @ Sitrus Berry
+Level: 58
+Ability: Marvel Scale
+Nature: Bold
+IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
+- Surf
+- Ice Beam
+- Mirror Coat
+- Dragon Pulse
+
+Garchomp @ Garchompite
+Level: 62
+Ability: Rough Skin
+Nature: Naive
+IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
+- Dragon Rush
+- Earthquake
+- Flamethrower
+- Giga Impact

@@ -279,9 +279,9 @@
 #define P_FAMILY_STUNKY                  P_GEN_4_POKEMON
 #define P_FAMILY_BRONZOR                 P_GEN_4_POKEMON
 #define P_FAMILY_CHATOT                  P_GEN_4_POKEMON
-#define P_FAMILY_SPIRITOMB               P_GEN_4_POKEMON
-#define P_FAMILY_GIBLE                   P_GEN_4_POKEMON
-#define P_FAMILY_RIOLU                   P_GEN_4_POKEMON
+#define P_FAMILY_SPIRITOMB               TRUE // Enabled for Cynthia (the rest of Gen 4 stays off)
+#define P_FAMILY_GIBLE                   TRUE // Enabled for Cynthia (the rest of Gen 4 stays off)
+#define P_FAMILY_RIOLU                   TRUE // Enabled for Cynthia (the rest of Gen 4 stays off)
 #define P_FAMILY_HIPPOPOTAS              P_GEN_4_POKEMON
 #define P_FAMILY_SKORUPI                 P_GEN_4_POKEMON
 #define P_FAMILY_CROAGUNK                P_GEN_4_POKEMON
