@@ -587,14 +587,18 @@ static void HideMainMenuRayquazaBackground(void)
 
     if (taskId != TASK_NONE)
         DestroyTask(taskId);
+    ScanlineEffect_Stop();
     HideBg(2);
     HideBg(3);
 }
 
-// Makes Rayquaza's markings glow, like on the title screen.
+// Animates the background like the title screen: the clouds drift slowly
+// upwards and Rayquaza's markings glow.
 static void Task_MainMenuRayquazaMarkings(u8 taskId)
 {
     u8 frameNum = gTasks[taskId].data[0]++;
+
+    ChangeBgY(2, Q_8_8(0.25), BG_COORD_ADD);
 
     if ((frameNum % 4) == 0)
     {
@@ -617,6 +621,7 @@ static void CB2_MainMenu(void)
 
 static void VBlankCB_MainMenu(void)
 {
+    ScanlineEffect_InitHBlankDmaTransfer();
     LoadOam();
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
@@ -691,6 +696,8 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     ShowBg(3);
     CreateTask(Task_MainMenuCheckSaveFile, 0);
     CreateTask(Task_MainMenuRayquazaMarkings, 1);
+    // The clouds' wave, as on the title screen
+    ScanlineEffect_InitWave(0, DISPLAY_HEIGHT, 4, 4, 0, SCANLINE_EFFECT_REG_BG2HOFS, TRUE);
 
     return 0;
 }
@@ -1135,6 +1142,8 @@ static void Task_HandleMainMenuAPressed(u8 taskId)
         }
         ChangeBgY(0, 0, BG_COORD_SET);
         ChangeBgY(1, 0, BG_COORD_SET);
+        if (action != ACTION_INVALID)
+            HideMainMenuRayquazaBackground();
         switch (action)
         {
         case ACTION_NEW_GAME:
@@ -1208,6 +1217,7 @@ static void Task_HandleMainMenuBPressed(u8 taskId)
             RemoveScrollIndicatorArrowPair(gTasks[taskId].tScrollArrowTaskId);
         sCurrItemAndOptionMenuCheck = 0;
         FreeAllWindowBuffers();
+        HideMainMenuRayquazaBackground();
         SetMainCallback2(CB2_InitTitleScreen);
         DestroyTask(taskId);
     }
