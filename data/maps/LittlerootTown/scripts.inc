@@ -1014,3 +1014,65 @@ LittlerootTown_Text_BirchSomethingToShowYouAtLab:
 	.string "I have something to show you.\n"
 	.string "Let's go to my LAB.$"
 
+
+@ Cynthia (Champion from Sinnoh), placed next to May's house for testing.
+@ She only battles once you have a Pokémon, and offers a rematch after losing.
+LittlerootTown_EventScript_Cynthia::
+	lock
+	faceplayer
+	getpartysize
+	goto_if_eq VAR_RESULT, 0, LittlerootTown_EventScript_CynthiaNoMons
+	goto_if_defeated TRAINER_CYNTHIA, LittlerootTown_EventScript_CynthiaRematch
+	msgbox LittlerootTown_Text_CynthiaIntro, MSGBOX_DEFAULT
+	trainerbattle_no_intro TRAINER_CYNTHIA, LittlerootTown_Text_CynthiaDefeat
+	msgbox LittlerootTown_Text_CynthiaAfter, MSGBOX_DEFAULT
+	release
+	end
+
+LittlerootTown_EventScript_CynthiaRematch::
+	msgbox LittlerootTown_Text_CynthiaRematch, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, LittlerootTown_EventScript_CynthiaDecline
+	cleartrainerflag TRAINER_CYNTHIA
+	trainerbattle_no_intro TRAINER_CYNTHIA, LittlerootTown_Text_CynthiaDefeat
+	msgbox LittlerootTown_Text_CynthiaAfter, MSGBOX_DEFAULT
+	release
+	end
+
+LittlerootTown_EventScript_CynthiaDecline::
+	msgbox LittlerootTown_Text_CynthiaDecline, MSGBOX_DEFAULT
+	release
+	end
+
+LittlerootTown_EventScript_CynthiaNoMons::
+	msgbox LittlerootTown_Text_CynthiaNoMons, MSGBOX_DEFAULT
+	release
+	end
+
+LittlerootTown_Text_CynthiaNoMons:
+	.string "I'm CYNTHIA, the CHAMPION of SINNOH.\p"
+	.string "Come back when you have a POKéMON\n"
+	.string "with you. Then we can battle!$"
+
+LittlerootTown_Text_CynthiaIntro:
+	.string "I'm CYNTHIA, the CHAMPION of SINNOH.\p"
+	.string "I came to HOENN to research\n"
+	.string "its ancient legends…\p"
+	.string "But I can tell you and your POKéMON\n"
+	.string "share a strong bond.\p"
+	.string "Show me! I won't hold back!$"
+
+LittlerootTown_Text_CynthiaDefeat:
+	.string "Just now, I'm at a loss for words.\n"
+	.string "You are truly an amazing TRAINER!$"
+
+LittlerootTown_Text_CynthiaAfter:
+	.string "The bond you share with your POKéMON\n"
+	.string "is wonderful. Keep it up!$"
+
+LittlerootTown_Text_CynthiaRematch:
+	.string "CYNTHIA: Do you want to battle\n"
+	.string "again? I'm always ready!$"
+
+LittlerootTown_Text_CynthiaDecline:
+	.string "Whenever you're ready.\n"
+	.string "I'll be waiting right here.$"
