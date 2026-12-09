@@ -12,6 +12,14 @@
 
 #define TRAINER_PIC_WIDTH 64
 #define TRAINER_PIC_HEIGHT 64
+// Animation sequences of animated trainer front pics (TrainerFrontPicInfo.animation)
+enum TrainerFrontAnim
+{
+    TRAINER_FRONT_ANIM_IDLE,   // loops while on screen
+    TRAINER_FRONT_ANIM_THROW,  // sending out a Pokémon
+    TRAINER_FRONT_ANIM_DEFEAT, // sliding back in after losing
+};
+
 #define TRAINER_PIC_SIZE (TRAINER_PIC_WIDTH * TRAINER_PIC_HEIGHT / 2)
 
 // Red and Leaf's back pics have 5 frames, but this is presumably irrelevant in the places this is used.

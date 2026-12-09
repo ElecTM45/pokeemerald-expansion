@@ -170,9 +170,11 @@ const u16 gTrainerPalette_Youngster[] = INCGFX_U16("graphics/trainers/front_pics
 const u32 gTrainerFrontPic_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia.png", ".4bpp.smol");
 const u16 gTrainerPalette_ChampionCynthia[] = INCGFX_U16("graphics/trainers/front_pics/champion_cynthia.png", ".gbapal");
 
-// Cynthia's battle idle animation: 4 frames, taken from the reference video the user provided
-// (same sprite; the body bobs 1px and the hair sways). Kept uncompressed so the sprite system
-// can stream each frame straight from ROM.
+// Cynthia's battle animations. Frames:
+//  0-3  idle (taken from the reference video the user provided: body bob + hair sway)
+//  4-7  Poké Ball throw: wind-up with the ball in hand (4-5), release leaning forward (6-7)
+//  8-10 defeated: head bowed, slow breathing
+// Kept uncompressed so the sprite system can stream each frame straight from ROM.
 static const u32 sTrainerFrontPicAnim_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia_anim.png", ".4bpp");
 
 static const struct SpriteFrameImage sTrainerFrontPicFrames_ChampionCynthia[] =
@@ -181,6 +183,13 @@ static const struct SpriteFrameImage sTrainerFrontPicFrames_ChampionCynthia[] =
     {sTrainerFrontPicAnim_ChampionCynthia + 1 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
     {sTrainerFrontPicAnim_ChampionCynthia + 2 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
     {sTrainerFrontPicAnim_ChampionCynthia + 3 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 4 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 5 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 6 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 7 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 8 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 9 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 10 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
 };
 
 // ~0.85 s loop, timings measured from the video
@@ -193,10 +202,35 @@ static const union AnimCmd sAnim_ChampionCynthia_Idle[] =
     ANIMCMD_JUMP(0),
 };
 
+// When she sends out a Pokémon: throw, then back to the idle loop while she slides away
+static const union AnimCmd sAnim_ChampionCynthia_Throw[] =
+{
+    ANIMCMD_FRAME(4, 10),
+    ANIMCMD_FRAME(5, 14),
+    ANIMCMD_FRAME(6, 8),
+    ANIMCMD_FRAME(7, 10),
+    ANIMCMD_FRAME(0, 17),
+    ANIMCMD_FRAME(1, 10),
+    ANIMCMD_FRAME(2, 14),
+    ANIMCMD_FRAME(3, 10),
+    ANIMCMD_JUMP(4),
+};
+
+// When she slides back in after losing
+static const union AnimCmd sAnim_ChampionCynthia_Defeat[] =
+{
+    ANIMCMD_FRAME(0, 8),
+    ANIMCMD_FRAME(8, 10),
+    ANIMCMD_FRAME(9, 40),
+    ANIMCMD_FRAME(10, 40),
+    ANIMCMD_JUMP(2),
+};
+
 static const union AnimCmd *const sAnims_ChampionCynthia[] =
 {
-    sAnim_ChampionCynthia_Idle,
-    sAnim_ChampionCynthia_Idle,
+    [TRAINER_FRONT_ANIM_IDLE] = sAnim_ChampionCynthia_Idle,
+    [TRAINER_FRONT_ANIM_THROW] = sAnim_ChampionCynthia_Throw,
+    [TRAINER_FRONT_ANIM_DEFEAT] = sAnim_ChampionCynthia_Defeat,
 };
 const u32 gTrainerFrontPic_ChampionWallace[] = INCGFX_U32("graphics/trainers/front_pics/champion_wallace.png", ".4bpp.smol");
 const u16 gTrainerPalette_ChampionWallace[] = INCGFX_U16("graphics/trainers/front_pics/champion_wallace.png", ".gbapal");

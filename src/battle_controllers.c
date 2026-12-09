@@ -2540,6 +2540,9 @@ void BtlController_HandleTrainerSlide(enum BattlerId battler, enum TrainerPicID 
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].x2 = 96;
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].x += 32;
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].sSpeedX = -2;
+        // Animated trainers come back defeated after losing
+        if (gBattleOutcome == B_OUTCOME_WON && gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].anims != gAnims_Trainer)
+            StartSpriteAnim(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], TRAINER_FRONT_ANIM_DEFEAT);
     }
     gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].callback = SpriteCB_TrainerSlideIn;
 
@@ -2872,6 +2875,40 @@ bool32 TwoOpponentIntroMons(enum BattlerId battler) // Double battle with both o
 // Sprite data for SpriteCB_FreePlayerSpriteLoadMonSprite
 #define sBattlerId data[5]
 
+// Animated trainer pics (see TrainerFrontPicInfo.animation) play their throw sequence and
+// stay on screen a moment before sliding away, so the throw can be seen.
+#define TRAINER_THROW_ANIM_FRAMES 32
+
+static bool32 IsAnimatedTrainerSprite(struct Sprite *sprite)
+{
+    return sprite->anims != gAnims_Trainer;
+}
+
+static void Task_DelayTrainerSlideOut(u8 taskId)
+{
+    struct Sprite *sprite = &gSprites[gTasks[taskId].data[0]];
+
+    if (--gTasks[taskId].data[1] <= 0)
+    {
+        sprite->callback = StartAnimLinearTranslation;
+        DestroyTask(taskId);
+    }
+}
+
+static void TryStartTrainerThrowAnim(u8 spriteId)
+{
+    struct Sprite *sprite = &gSprites[spriteId];
+    u8 taskId;
+
+    if (!IsAnimatedTrainerSprite(sprite))
+        return;
+    StartSpriteAnim(sprite, TRAINER_FRONT_ANIM_THROW);
+    sprite->callback = SpriteCallbackDummy;
+    taskId = CreateTask(Task_DelayTrainerSlideOut, 5);
+    gTasks[taskId].data[0] = spriteId;
+    gTasks[taskId].data[1] = TRAINER_THROW_ANIM_FRAMES;
+}
+
 void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTrainerPal, const u16 *trainerPal, s16 framesToWait, void (*controllerCallback)(enum BattlerId battler))
 {
     u8 taskId;
@@ -2901,6 +2938,7 @@ void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTr
     else
     {
         StoreSpriteCallbackInData6(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], SpriteCB_FreeOpponentSprite);
+        TryStartTrainerThrowAnim(gBattleStruct->trainerSlideSpriteIds[battler]);
     }
 
     taskId = CreateTask(Task_StartSendOutAnim, 5);
