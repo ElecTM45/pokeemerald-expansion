@@ -829,7 +829,9 @@ static bool32 IsSoftwarePaletteFadeFinishing(void)
 {
     if (gPaletteFade.softwareFadeFinishing)
     {
-        if (gPaletteFade.softwareFadeFinishingCounter == 4)
+        // Vanilla waited 4 more frames here after every fade; one is enough for
+        // the last faded colours to reach the screen (TransferPlttBuffer).
+        if (gPaletteFade.softwareFadeFinishingCounter >= 1)
         {
             gPaletteFade.active = FALSE;
             gPaletteFade.softwareFadeFinishing = FALSE;
