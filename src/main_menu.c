@@ -571,14 +571,45 @@ enum
 #define MAIN_MENU_BORDER_TILE   0x1D5
 #define BIRCH_DLG_BASE_TILE_NUM 0xFC
 
-// The title screen's clouds and Rayquaza, drawn behind the main menu windows.
+// Ruby's title screen Groudon, the other main menu background (OPTION > MENU BG)
+static const u32 sMainMenuGroudonGfx[] = INCGFX_U32("graphics/title_screen/groudon/groudon.png", ".4bpp.smol");
+static const u32 sMainMenuGroudonTilemap[] = INCGFX_U32("graphics/title_screen/groudon/groudon_map.bin", ".smolTM");
+static const u32 sMainMenuLavaGfx[] = INCGFX_U32("graphics/title_screen/groudon/lava.png", ".4bpp.smol");
+static const u32 sMainMenuLavaTilemap[] = INCGFX_U32("graphics/title_screen/groudon/lava_map.bin", ".smolTM");
+static const u16 sMainMenuGroudonPal[] = INCGFX_U16("graphics/title_screen/groudon/groudon_menu.pal", ".gbapal");
+static const u16 sMainMenuLavaPal[] = INCGFX_U16("graphics/title_screen/groudon/groudon_glow.pal", ".gbapal");
+
+#define tFrame data[0]
+#define tBgType data[1]
+
+// The title screen's legendary behind the main menu windows: BG3 holds the
+// Pokémon and BG2 what drifts in front of it (clouds, or Groudon's lava).
 static void LoadMainMenuRayquazaBackground(void)
 {
-    DecompressDataWithHeaderVram(gTitleScreenRayquazaGfx, (void *)BG_CHAR_ADDR(0));
-    DecompressDataWithHeaderVram(gTitleScreenRayquazaTilemap, (void *)BG_SCREEN_ADDR(26));
-    DecompressDataWithHeaderVram(gTitleScreenCloudsGfx, (void *)BG_CHAR_ADDR(1));
-    DecompressDataWithHeaderVram(gTitleScreenCloudsTilemap, (void *)BG_SCREEN_ADDR(27));
-    LoadPalette(&gTitleScreenBgPalettes[14 * 16], BG_PLTT_ID(14), PLTT_SIZE_4BPP);
+    if (gSaveBlock2Ptr->optionsMainMenuBg == OPTIONS_MAIN_MENU_BG_GROUDON)
+    {
+        u16 black = RGB_BLACK;
+
+        DecompressDataWithHeaderVram(sMainMenuGroudonGfx, (void *)BG_CHAR_ADDR(0));
+        DecompressDataWithHeaderVram(sMainMenuLavaGfx, (void *)BG_CHAR_ADDR(1));
+        DecompressDataWithHeaderVram(sMainMenuGroudonTilemap, (void *)BG_SCREEN_ADDR(26));
+        DecompressDataWithHeaderVram(sMainMenuLavaTilemap, (void *)BG_SCREEN_ADDR(27));
+        LoadPalette(sMainMenuGroudonPal, BG_PLTT_ID(14), PLTT_SIZE_4BPP);
+        LoadPalette(sMainMenuLavaPal, BG_PLTT_ID(13), PLTT_SIZE_4BPP);
+        LoadPalette(&black, BG_PLTT_ID(0), sizeof(black));
+        // On Ruby's title screen the lava is blended over Groudon, but the main
+        // menu already uses the blend unit to dim unselected windows. Instead the
+        // lava's base colour is see-through (lava.png) and Groudon's palette is
+        // brightened as if lit by it.
+    }
+    else
+    {
+        DecompressDataWithHeaderVram(gTitleScreenRayquazaGfx, (void *)BG_CHAR_ADDR(0));
+        DecompressDataWithHeaderVram(gTitleScreenRayquazaTilemap, (void *)BG_SCREEN_ADDR(26));
+        DecompressDataWithHeaderVram(gTitleScreenCloudsGfx, (void *)BG_CHAR_ADDR(1));
+        DecompressDataWithHeaderVram(gTitleScreenCloudsTilemap, (void *)BG_SCREEN_ADDR(27));
+        LoadPalette(&gTitleScreenBgPalettes[14 * 16], BG_PLTT_ID(14), PLTT_SIZE_4BPP);
+    }
 }
 
 static void HideMainMenuRayquazaBackground(void)
@@ -592,24 +623,46 @@ static void HideMainMenuRayquazaBackground(void)
     HideBg(3);
 }
 
-// Animates the background like the title screen: the clouds drift slowly
-// upwards and Rayquaza's markings glow.
+static void SetMainMenuMarkingColor(u16 color)
+{
+    gPlttBufferUnfaded[BG_PLTT_ID(14) + 15] = color;
+    if (!gPaletteFade.active)
+        gPlttBufferFaded[BG_PLTT_ID(14) + 15] = color;
+}
+
+// Animates the background like the title screens: the clouds (or lava)
+// drift upwards and the legendary's markings glow.
 static void Task_MainMenuRayquazaMarkings(u8 taskId)
 {
-    u8 frameNum = gTasks[taskId].data[0]++;
+    u8 frameNum = gTasks[taskId].tFrame++;
 
-    ChangeBgY(2, Q_8_8(0.25), BG_COORD_ADD);
-
-    if ((frameNum % 4) == 0)
+    if (gTasks[taskId].tBgType == OPTIONS_MAIN_MENU_BG_GROUDON)
     {
-        s32 intensity = Cos(frameNum, Q_8_8(0.5)) + Q_8_8(0.5);
-        u16 color = RGB(31 - Q_8_8_TO_INT(intensity * 31), 31 - Q_8_8_TO_INT(intensity * 22), 12);
+        // As in Ruby: the lava rises 1 px every 2 frames, the blue markings pulse
+        ChangeBgY(2, Q_8_8(0.5), BG_COORD_ADD);
+        if ((frameNum % 4) == 0)
+        {
+            u8 intensity = (frameNum >> 2) & 31;
 
-        gPlttBufferUnfaded[BG_PLTT_ID(14) + 15] = color;
-        if (!gPaletteFade.active)
-            gPlttBufferFaded[BG_PLTT_ID(14) + 15] = color;
+            if ((frameNum >> 2) & 32)
+                intensity = 31 - intensity;
+            SetMainMenuMarkingColor(RGB(4, 6, 8 + (intensity * 23) / 31));
+        }
+    }
+    else
+    {
+        ChangeBgY(2, Q_8_8(0.25), BG_COORD_ADD);
+        if ((frameNum % 4) == 0)
+        {
+            s32 intensity = Cos(frameNum, Q_8_8(0.5)) + Q_8_8(0.5);
+
+            SetMainMenuMarkingColor(RGB(31 - Q_8_8_TO_INT(intensity * 31), 31 - Q_8_8_TO_INT(intensity * 22), 12));
+        }
     }
 }
+
+#undef tFrame
+#undef tBgType
 
 static void CB2_MainMenu(void)
 {
@@ -695,7 +748,7 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     ShowBg(2);
     ShowBg(3);
     CreateTask(Task_MainMenuCheckSaveFile, 0);
-    CreateTask(Task_MainMenuRayquazaMarkings, 1);
+    gTasks[CreateTask(Task_MainMenuRayquazaMarkings, 1)].data[1] = gSaveBlock2Ptr->optionsMainMenuBg;
     // The clouds' wave, as on the title screen
     ScanlineEffect_InitWave(0, DISPLAY_HEIGHT, 4, 4, 0, SCANLINE_EFFECT_REG_BG2HOFS, TRUE);
 
