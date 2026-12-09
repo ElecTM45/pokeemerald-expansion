@@ -22,6 +22,7 @@
 #include "option_menu.h"
 #include "overworld.h"
 #include "palette.h"
+#include "trig.h"
 #include "party_menu.h"
 #include "pokeball.h"
 #include "pokedex.h"
@@ -180,6 +181,9 @@ static u8 sBirchSpeechMainTaskId;
 
 static u32 InitMainMenu(bool8);
 static void Task_MainMenuCheckSaveFile(u8);
+static void LoadMainMenuRayquazaBackground(void);
+static void HideMainMenuRayquazaBackground(void);
+static void Task_MainMenuRayquazaMarkings(u8);
 static void Task_MainMenuCheckBattery(u8);
 static void Task_WaitForSaveFileErrorWindow(u8);
 static void CreateMainMenuErrorWindow(const u8 *);
@@ -447,6 +451,24 @@ static const struct BgTemplate sMainMenuBgTemplates[] = {
         .paletteMode = 0,
         .priority = 3,
         .baseTile = 0
+    },
+    {   // Title screen clouds, in front of Rayquaza
+        .bg = 2,
+        .charBaseIndex = 1,
+        .mapBaseIndex = 27,
+        .screenSize = 0,
+        .paletteMode = 0,
+        .priority = 2,
+        .baseTile = 0
+    },
+    {   // Title screen Rayquaza
+        .bg = 3,
+        .charBaseIndex = 0,
+        .mapBaseIndex = 26,
+        .screenSize = 0,
+        .paletteMode = 0,
+        .priority = 3,
+        .baseTile = 0
     }
 };
 
@@ -549,6 +571,42 @@ enum
 #define MAIN_MENU_BORDER_TILE   0x1D5
 #define BIRCH_DLG_BASE_TILE_NUM 0xFC
 
+// The title screen's clouds and Rayquaza, drawn behind the main menu windows.
+static void LoadMainMenuRayquazaBackground(void)
+{
+    DecompressDataWithHeaderVram(gTitleScreenRayquazaGfx, (void *)BG_CHAR_ADDR(0));
+    DecompressDataWithHeaderVram(gTitleScreenRayquazaTilemap, (void *)BG_SCREEN_ADDR(26));
+    DecompressDataWithHeaderVram(gTitleScreenCloudsGfx, (void *)BG_CHAR_ADDR(1));
+    DecompressDataWithHeaderVram(gTitleScreenCloudsTilemap, (void *)BG_SCREEN_ADDR(27));
+    LoadPalette(&gTitleScreenBgPalettes[14 * 16], BG_PLTT_ID(14), PLTT_SIZE_4BPP);
+}
+
+static void HideMainMenuRayquazaBackground(void)
+{
+    u8 taskId = FindTaskIdByFunc(Task_MainMenuRayquazaMarkings);
+
+    if (taskId != TASK_NONE)
+        DestroyTask(taskId);
+    HideBg(2);
+    HideBg(3);
+}
+
+// Makes Rayquaza's markings glow, like on the title screen.
+static void Task_MainMenuRayquazaMarkings(u8 taskId)
+{
+    u8 frameNum = gTasks[taskId].data[0]++;
+
+    if ((frameNum % 4) == 0)
+    {
+        s32 intensity = Cos(frameNum, Q_8_8(0.5)) + Q_8_8(0.5);
+        u16 color = RGB(31 - Q_8_8_TO_INT(intensity * 31), 31 - Q_8_8_TO_INT(intensity * 22), 12);
+
+        gPlttBufferUnfaded[BG_PLTT_ID(14) + 15] = color;
+        if (!gPaletteFade.active)
+            gPlttBufferFaded[BG_PLTT_ID(14) + 15] = color;
+    }
+}
+
 static void CB2_MainMenu(void)
 {
     RunTasks();
@@ -613,6 +671,7 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     InitWindows(sWindowTemplates_MainMenu);
     DeactivateAllTextPrinters();
     LoadMainMenuWindowFrameTiles(0, MAIN_MENU_BORDER_TILE);
+    LoadMainMenuRayquazaBackground();
 
     SetGpuReg(REG_OFFSET_WIN0H, 0);
     SetGpuReg(REG_OFFSET_WIN0V, 0);
@@ -628,7 +687,10 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
     ShowBg(0);
     HideBg(1);
+    ShowBg(2);
+    ShowBg(3);
     CreateTask(Task_MainMenuCheckSaveFile, 0);
+    CreateTask(Task_MainMenuRayquazaMarkings, 1);
 
     return 0;
 }
@@ -650,8 +712,8 @@ static void Task_MainMenuCheckSaveFile(u8 taskId)
     {
         SetGpuReg(REG_OFFSET_WIN0H, 0);
         SetGpuReg(REG_OFFSET_WIN0V, 0);
-        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_OBJ);
-        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR);
+        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_BG2 | WININ_WIN0_BG3 | WININ_WIN0_OBJ);
+        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR);
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_BG0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 7);
@@ -728,8 +790,8 @@ static void Task_MainMenuCheckBattery(u8 taskId)
     {
         SetGpuReg(REG_OFFSET_WIN0H, 0);
         SetGpuReg(REG_OFFSET_WIN0V, 0);
-        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_OBJ);
-        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR);
+        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_BG2 | WININ_WIN0_BG3 | WININ_WIN0_OBJ);
+        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR);
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_BG0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 7);
@@ -766,8 +828,8 @@ static void Task_DisplayMainMenu(u8 taskId)
     {
         SetGpuReg(REG_OFFSET_WIN0H, 0);
         SetGpuReg(REG_OFFSET_WIN0V, 0);
-        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_OBJ);
-        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR);
+        SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_BG2 | WININ_WIN0_BG3 | WININ_WIN0_OBJ);
+        SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR);
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_BG0);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 7);
@@ -1296,6 +1358,7 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
 
 static void Task_NewGameBirchSpeech_Init(u8 taskId)
 {
+    HideMainMenuRayquazaBackground();
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
     InitBgFromTemplate(&sBirchBgTemplate);

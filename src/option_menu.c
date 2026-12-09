@@ -451,13 +451,15 @@ static void TextSpeed_DrawChoices(u8 selection)
         gText_TextSpeedFast, 0);
     w3 = GetStringWidth(FONT_NORMAL,
         gText_TextSpeedInst, 0);
-    gap = (94 - w0 - w1 - w2 - w3) / 3;
-    x1 = 104 + w0 + gap;
+    // Four choices don't fit in the usual column (x = 104), so this row
+    // starts a bit further left and spreads them evenly up to x = 198.
+    gap = (198 - 88 - w0 - w1 - w2 - w3) / 3;
+    x1 = 88 + w0 + gap;
     x2 = x1 + w1 + gap;
     x3 = GetStringRightAlignXOffset(FONT_NORMAL,
         gText_TextSpeedInst, 198);
     DrawOptionMenuChoice(gText_TextSpeedSlow,
-        104, YPOS_TEXTSPEED, styles[0]);
+        88, YPOS_TEXTSPEED, styles[0]);
     DrawOptionMenuChoice(gText_TextSpeedMid,
         x1, YPOS_TEXTSPEED, styles[1]);
     DrawOptionMenuChoice(gText_TextSpeedFast,

@@ -140,9 +140,16 @@ static u8 BattlePyramidConfirmRetireCallback(void);
 static u8 BattlePyramidRetireYesNoCallback(void);
 static u8 BattlePyramidRetireInputCallback(void);
 
+#define START_MENU_PAGE_COUNT 2
+
 static u8 sStartMenuPage;
 static bool8 sStartMenuNormal;
+EWRAM_DATA static u8 sStartMenuPageWindowId = 0;
+EWRAM_DATA static bool8 sStartMenuPageWindowShown = FALSE;
 static void BuildStartMenuActions(void);
+static void ShowStartMenuPageWindow(void);
+static void RemoveStartMenuPageWindow(void);
+static void SwitchStartMenuPage(void);
 
 // Task callbacks
 static void StartMenuTask(u8 taskId);
@@ -344,6 +351,8 @@ static void BuildNormalStartMenu(void)
     {
         FlagSet(DN_FLAG_DEXNAV_GET);
         AddStartMenuAction(MENU_ACTION_DEXNAV);
+        AddStartMenuAction(MENU_ACTION_PC);
+        AddStartMenuAction(MENU_ACTION_IVEV);
         AddStartMenuAction(MENU_ACTION_EXIT);
         return;
     }
@@ -354,8 +363,6 @@ static void BuildNormalStartMenu(void)
         AddStartMenuAction(MENU_ACTION_POKEMON);
 
     AddStartMenuAction(MENU_ACTION_BAG);
-    AddStartMenuAction(MENU_ACTION_PC);
-    AddStartMenuAction(MENU_ACTION_IVEV);
 
     if (FlagGet(FLAG_SYS_POKENAV_GET) == TRUE)
         AddStartMenuAction(MENU_ACTION_POKENAV);
@@ -363,6 +370,7 @@ static void BuildNormalStartMenu(void)
     AddStartMenuAction(MENU_ACTION_PLAYER);
     AddStartMenuAction(MENU_ACTION_SAVE);
     AddStartMenuAction(MENU_ACTION_OPTION);
+    AddStartMenuAction(MENU_ACTION_EXIT);
 }
 
 static void BuildDebugStartMenu(void)
@@ -486,8 +494,67 @@ static void ShowPyramidFloorWindow(void)
     CopyWindowToVram(sBattlePyramidFloorWindowId, COPYWIN_GFX);
 }
 
+static const struct WindowTemplate sWindowTemplate_StartMenuPage = {
+    .bg = 0,
+    .tilemapLeft = 15,
+    .tilemapTop = 1,
+    .width = 5,
+    .height = 2,
+    .paletteNum = 15,
+    .baseBlock = 0x8
+};
+
+static const u8 sText_StartMenuPage[] = _("{R_BUTTON} {STR_VAR_1}/{STR_VAR_2}");
+
+// Small "R 1/2" box to the left of the start menu
+static void ShowStartMenuPageWindow(void)
+{
+    if (!sStartMenuPageWindowShown)
+    {
+        sStartMenuPageWindowId = AddWindow(&sWindowTemplate_StartMenuPage);
+        sStartMenuPageWindowShown = TRUE;
+    }
+    DrawStdWindowFrame(sStartMenuPageWindowId, FALSE);
+    FillWindowPixelBuffer(sStartMenuPageWindowId, PIXEL_FILL(1));
+    ConvertIntToDecimalStringN(gStringVar1, sStartMenuPage + 1, STR_CONV_MODE_LEFT_ALIGN, 1);
+    ConvertIntToDecimalStringN(gStringVar2, START_MENU_PAGE_COUNT, STR_CONV_MODE_LEFT_ALIGN, 1);
+    StringExpandPlaceholders(gStringVar4, sText_StartMenuPage);
+    AddTextPrinterParameterized(sStartMenuPageWindowId, FONT_NORMAL, gStringVar4, 2, 1, TEXT_SKIP_DRAW, NULL);
+    CopyWindowToVram(sStartMenuPageWindowId, COPYWIN_FULL);
+}
+
+static void RemoveStartMenuPageWindow(void)
+{
+    if (sStartMenuPageWindowShown)
+    {
+        ClearStdWindowAndFrameToTransparent(sStartMenuPageWindowId, FALSE);
+        CopyWindowToVram(sStartMenuPageWindowId, COPYWIN_GFX);
+        RemoveWindow(sStartMenuPageWindowId);
+        sStartMenuPageWindowShown = FALSE;
+    }
+}
+
+static void SwitchStartMenuPage(void)
+{
+    s8 index = 0;
+
+    PlaySE(SE_SELECT);
+    sStartMenuPage = (sStartMenuPage + 1) % START_MENU_PAGE_COUNT;
+
+    // Erase the old (possibly taller) menu before drawing the new page
+    ClearStdWindowAndFrameToTransparent(GetStartMenuWindowId(), FALSE);
+    RemoveStartMenuWindow();
+    BuildStartMenuActions();
+    DrawStdWindowFrame(AddStartMenuWindow(sNumStartMenuActions), FALSE);
+    PrintStartMenuActions(&index, sNumStartMenuActions);
+    sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(), FONT_NORMAL, 0, 9, 16, sNumStartMenuActions, 0);
+    ShowStartMenuPageWindow();
+    CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_FULL);
+}
+
 static void RemoveExtraStartMenuWindows(void)
 {
+    RemoveStartMenuPageWindow();
     if (GetSafariZoneFlag())
     {
         ClearStdWindowAndFrameToTransparent(sSafariBallsWindowId, FALSE);
@@ -556,6 +623,8 @@ static bool32 InitStartMenuStep(void)
             ShowSafariBallsWindow();
         if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
             ShowPyramidFloorWindow();
+        if (sStartMenuNormal)
+            ShowStartMenuPageWindow();
         sInitStartMenuData[0]++;
         break;
     case 4:
@@ -573,7 +642,6 @@ static bool32 InitStartMenuStep(void)
 
 static void InitStartMenu(void)
 {
-    sStartMenuPage = 0;
     sInitStartMenuData[0] = 0;
     sInitStartMenuData[1] = 0;
     while (!InitStartMenuStep())
@@ -648,19 +716,11 @@ void ShowStartMenu(void)
 
 static bool8 HandleStartMenuInput(void)
 {
-    if (JOY_NEW(R_BUTTON) && sStartMenuNormal)
+    if (sStartMenuNormal
+     && (JOY_NEW(R_BUTTON) || JOY_NEW(DPAD_RIGHT) || JOY_NEW(DPAD_LEFT)
+      || (JOY_NEW(L_BUTTON) && gSaveBlock2Ptr->optionsButtonMode != OPTIONS_BUTTON_MODE_L_EQUALS_A)))
     {
-        s8 idx = 0;
-        PlaySE(SE_SELECT);
-        sStartMenuPage ^= 1;
-        RemoveStartMenuWindow();
-        BuildStartMenuActions();
-        LoadMessageBoxAndBorderGfx();
-        DrawStdWindowFrame(AddStartMenuWindow(sNumStartMenuActions), FALSE);
-        PrintStartMenuActions(&idx, sNumStartMenuActions);
-        sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(),
-            FONT_NORMAL, 0, 9, 16, sNumStartMenuActions, 0);
-        CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
+        SwitchStartMenuPage();
         return FALSE;
     }
     if (JOY_NEW(DPAD_UP))
@@ -692,7 +752,7 @@ static bool8 HandleStartMenuInput(void)
         if (gMenuCallback != StartMenuSaveCallback
             && gMenuCallback != StartMenuExitCallback
             && gMenuCallback != StartMenuDebugCallback
-        && gMenuCallback != StartMenuPcCallback
+            && gMenuCallback != StartMenuPcCallback
             && gMenuCallback != StartMenuSafariZoneRetireCallback
             && gMenuCallback != StartMenuBattlePyramidRetireCallback)
         {
@@ -854,6 +914,7 @@ static bool8 StartMenuSafariZoneRetireCallback(void)
 static void HideStartMenuDebug(void)
 {
     PlaySE(SE_SELECT);
+    RemoveStartMenuPageWindow();
     ClearStdWindowAndFrame(GetStartMenuWindowId(), TRUE);
     RemoveStartMenuWindow();
 }
@@ -1074,6 +1135,7 @@ static bool8 SaveErrorTimer(void)
 
 static u8 SaveConfirmSaveCallback(void)
 {
+    RemoveStartMenuPageWindow();
     ClearStdWindowAndFrame(GetStartMenuWindowId(), FALSE);
     RemoveStartMenuWindow();
     ShowSaveInfoWindow();
@@ -1518,6 +1580,7 @@ void SaveForBattleTowerLink(void)
 
 static void HideStartMenuWindow(void)
 {
+    RemoveStartMenuPageWindow();
     ClearStdWindowAndFrame(GetStartMenuWindowId(), TRUE);
     RemoveStartMenuWindow();
     ScriptUnfreezeObjectEvents();
