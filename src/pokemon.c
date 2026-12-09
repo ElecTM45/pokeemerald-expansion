@@ -1887,6 +1887,14 @@ void SetMultiuseSpriteTemplateToTrainerFront(enum TrainerPicID trainerPicId, enu
 
     gMultiuseSpriteTemplate.paletteTag = GetTrainerPicTag(trainerPicId, TRUE);
     gMultiuseSpriteTemplate.anims = gAnims_Trainer;
+
+    // Animated trainer pics stream their frames from ROM instead of the decompressed buffer
+    const struct TrainerFrontPicInfo *frontPic = gTrainerPicInfo[SanitizeFrontTrainerPic(trainerPicId)].frontPic;
+    if (frontPic->animation != NULL && frontPic->frameImages != NULL)
+    {
+        gMultiuseSpriteTemplate.images = frontPic->frameImages;
+        gMultiuseSpriteTemplate.anims = frontPic->animation;
+    }
 }
 
 static void EncryptBoxMon(struct BoxPokemon *boxMon)

@@ -36,6 +36,7 @@ struct TrainerFrontPicInfo
     const u32 *imageData;
     const u16 *paletteData;
     const union AnimCmd *const *const animation;
+    const struct SpriteFrameImage *frameImages; // optional: uncompressed frames used by .animation in battle
     const struct Coords16 mugshotCoords;
     s16 mugshotRotation;
 };

@@ -169,6 +169,41 @@ const u16 gTrainerPalette_Youngster[] = INCGFX_U16("graphics/trainers/front_pics
 // From Pokémon Platinum (pret/pokeplatinum): its 80x80 sprite cropped to 64x64 (head to knees)
 const u32 gTrainerFrontPic_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia.png", ".4bpp.smol");
 const u16 gTrainerPalette_ChampionCynthia[] = INCGFX_U16("graphics/trainers/front_pics/champion_cynthia.png", ".gbapal");
+
+// Cynthia's battle idle animation: 6 frames (breathing 0/1 x hair sway 0/1/2), kept uncompressed
+// so the sprite system can stream each frame straight from ROM.
+static const u32 sTrainerFrontPicAnim_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia_anim.png", ".4bpp");
+
+static const struct SpriteFrameImage sTrainerFrontPicFrames_ChampionCynthia[] =
+{
+    {sTrainerFrontPicAnim_ChampionCynthia + 0 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 1 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 2 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 3 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 4 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 5 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+};
+
+// Frames: 0-2 = breath in with hair still / swaying / blown; 3-5 = same with the chest down.
+// 4 second loop: she breathes every 2 seconds and a gust of wind moves her hair.
+static const union AnimCmd sAnim_ChampionCynthia_Idle[] =
+{
+    ANIMCMD_FRAME(0, 60),
+    ANIMCMD_FRAME(3, 60),
+    ANIMCMD_FRAME(0, 20),
+    ANIMCMD_FRAME(1, 10),
+    ANIMCMD_FRAME(2, 30),
+    ANIMCMD_FRAME(5, 6),
+    ANIMCMD_FRAME(4, 12),
+    ANIMCMD_FRAME(3, 42),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd *const sAnims_ChampionCynthia[] =
+{
+    sAnim_ChampionCynthia_Idle,
+    sAnim_ChampionCynthia_Idle,
+};
 const u32 gTrainerFrontPic_ChampionWallace[] = INCGFX_U32("graphics/trainers/front_pics/champion_wallace.png", ".4bpp.smol");
 const u16 gTrainerPalette_ChampionWallace[] = INCGFX_U16("graphics/trainers/front_pics/champion_wallace.png", ".gbapal");
 
@@ -1231,6 +1266,13 @@ const struct TrainerPicInfo gTrainerPicInfo[TRAINER_PIC_COUNT] =
     },
     [TRAINER_PIC_CHAMPION_CYNTHIA] =
     {
-        .frontPic = TRAINER_FRONT_PIC(gTrainerFrontPic_ChampionCynthia, gTrainerPalette_ChampionCynthia),
+        .frontPic = (const struct TrainerFrontPicInfo[])
+        {{
+            .imageData = gTrainerFrontPic_ChampionCynthia,
+            .paletteData = gTrainerPalette_ChampionCynthia,
+            .animation = sAnims_ChampionCynthia,
+            .frameImages = sTrainerFrontPicFrames_ChampionCynthia,
+            .mugshotRotation = 0x200,
+        }},
     },
 };
