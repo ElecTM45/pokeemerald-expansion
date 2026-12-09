@@ -912,10 +912,12 @@ void TimeMixPalettes(u32 palettes, u16 *src, u16 *dst, struct BlendSettings *ble
 
     color0 = blend0->blendColor;
     tint0 = blend0->isTint;
-    coeff0 = tint0 ? 16 : blend0->coeff * 2;
+    // For tints, coeff only drives light-blended colors (e.g. lit windows):
+    // the darker the tint, the stronger the light (night = almost fully lit)
+    coeff0 = tint0 ? min(blend0->coeff * 3, 31) : blend0->coeff * 2;
     color1 = blend1->blendColor;
     tint1 = blend1->isTint;
-    coeff1 = tint1 ? 16 : blend1->coeff * 2;
+    coeff1 = tint1 ? min(blend1->coeff * 3, 31) : blend1->coeff * 2;
 
     if (tint0)
     {
