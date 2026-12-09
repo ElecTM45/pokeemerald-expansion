@@ -61,8 +61,8 @@ const u32 gObjectEventPic_MayWatering[] = INCGFX_U32("graphics/object_events/pic
 const u16 gObjectEventPal_Npc1[] = INCGFX_U16("graphics/object_events/palettes/npc_1.pal", ".gbapal");
 const u16 gObjectEventPal_Npc2[] = INCGFX_U16("graphics/object_events/palettes/npc_2.pal", ".gbapal");
 const u16 gObjectEventPal_Npc3[] = INCGFX_U16("graphics/object_events/palettes/npc_3.pal", ".gbapal");
-// Cynthia's overworld sprite from Pokémon Platinum (pret/pokeplatinum), 32x32 frames
-const u32 gObjectEventPic_Cynthia[] = INCGFX_U32("graphics/object_events/pics/people/cynthia.png", ".4bpp", "-mwidth 4 -mheight 4");
+// Cynthia's overworld sprite from Pokémon Platinum (pret/pokeplatinum), 16x32 frames
+const u32 gObjectEventPic_Cynthia[] = INCGFX_U32("graphics/object_events/pics/people/cynthia.png", ".4bpp", "-mwidth 2 -mheight 4");
 const u16 gObjectEventPal_Cynthia[] = INCGFX_U16("graphics/object_events/pics/people/cynthia.png", ".gbapal");
 const u16 gObjectEventPal_Npc4[] = INCGFX_U16("graphics/object_events/palettes/npc_4.pal", ".gbapal");
 const u16 gObjectEventPal_Npc1Reflection[] = INCGFX_U16("graphics/object_events/palettes/npc_1_reflection.pal", ".gbapal");
