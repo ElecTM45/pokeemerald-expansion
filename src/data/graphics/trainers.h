@@ -170,8 +170,9 @@ const u16 gTrainerPalette_Youngster[] = INCGFX_U16("graphics/trainers/front_pics
 const u32 gTrainerFrontPic_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia.png", ".4bpp.smol");
 const u16 gTrainerPalette_ChampionCynthia[] = INCGFX_U16("graphics/trainers/front_pics/champion_cynthia.png", ".gbapal");
 
-// Cynthia's battle idle animation: 6 frames (breathing 0/1 x hair sway 0/1/2), kept uncompressed
-// so the sprite system can stream each frame straight from ROM.
+// Cynthia's battle idle animation: 4 frames, taken from the reference video the user provided
+// (same sprite; the body bobs 1px and the hair sways). Kept uncompressed so the sprite system
+// can stream each frame straight from ROM.
 static const u32 sTrainerFrontPicAnim_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia_anim.png", ".4bpp");
 
 static const struct SpriteFrameImage sTrainerFrontPicFrames_ChampionCynthia[] =
@@ -180,22 +181,15 @@ static const struct SpriteFrameImage sTrainerFrontPicFrames_ChampionCynthia[] =
     {sTrainerFrontPicAnim_ChampionCynthia + 1 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
     {sTrainerFrontPicAnim_ChampionCynthia + 2 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
     {sTrainerFrontPicAnim_ChampionCynthia + 3 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
-    {sTrainerFrontPicAnim_ChampionCynthia + 4 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
-    {sTrainerFrontPicAnim_ChampionCynthia + 5 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
 };
 
-// Frames: 0-2 = breath in with hair still / swaying / blown; 3-5 = same with the chest down.
-// 4 second loop: she breathes every 2 seconds and a gust of wind moves her hair.
+// ~0.85 s loop, timings measured from the video
 static const union AnimCmd sAnim_ChampionCynthia_Idle[] =
 {
-    ANIMCMD_FRAME(0, 60),
-    ANIMCMD_FRAME(3, 60),
-    ANIMCMD_FRAME(0, 20),
+    ANIMCMD_FRAME(0, 17),
     ANIMCMD_FRAME(1, 10),
-    ANIMCMD_FRAME(2, 30),
-    ANIMCMD_FRAME(5, 6),
-    ANIMCMD_FRAME(4, 12),
-    ANIMCMD_FRAME(3, 42),
+    ANIMCMD_FRAME(2, 14),
+    ANIMCMD_FRAME(3, 10),
     ANIMCMD_JUMP(0),
 };
 
