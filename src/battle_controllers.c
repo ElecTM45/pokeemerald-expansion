@@ -2877,7 +2877,8 @@ bool32 TwoOpponentIntroMons(enum BattlerId battler) // Double battle with both o
 
 // Animated trainer pics (see TrainerFrontPicInfo.animation) play their throw sequence and
 // stay on screen a moment before sliding away, so the throw can be seen.
-#define TRAINER_THROW_ANIM_FRAMES 32
+#define TRAINER_THROW_ANIM_FRAMES 36   // whole throw (33 ticks) plus a short beat
+#define TRAINER_THROW_RELEASE_TICK 16  // the release frame: the Poké Ball leaves her hand here
 
 static bool32 IsAnimatedTrainerSprite(struct Sprite *sprite)
 {
@@ -2895,18 +2896,19 @@ static void Task_DelayTrainerSlideOut(u8 taskId)
     }
 }
 
-static void TryStartTrainerThrowAnim(u8 spriteId)
+static bool32 TryStartTrainerThrowAnim(u8 spriteId)
 {
     struct Sprite *sprite = &gSprites[spriteId];
     u8 taskId;
 
     if (!IsAnimatedTrainerSprite(sprite))
-        return;
+        return FALSE;
     StartSpriteAnim(sprite, TRAINER_FRONT_ANIM_THROW);
     sprite->callback = SpriteCallbackDummy;
     taskId = CreateTask(Task_DelayTrainerSlideOut, 5);
     gTasks[taskId].data[0] = spriteId;
     gTasks[taskId].data[1] = TRAINER_THROW_ANIM_FRAMES;
+    return TRUE;
 }
 
 void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTrainerPal, const u16 *trainerPal, s16 framesToWait, void (*controllerCallback)(enum BattlerId battler))
@@ -2938,7 +2940,9 @@ void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTr
     else
     {
         StoreSpriteCallbackInData6(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], SpriteCB_FreeOpponentSprite);
-        TryStartTrainerThrowAnim(gBattleStruct->trainerSlideSpriteIds[battler]);
+        // the real Poké Ball comes out when she releases it
+        if (TryStartTrainerThrowAnim(gBattleStruct->trainerSlideSpriteIds[battler]))
+            framesToWait = TRAINER_THROW_RELEASE_TICK;
     }
 
     taskId = CreateTask(Task_StartSendOutAnim, 5);
