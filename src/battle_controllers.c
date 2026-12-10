@@ -2901,8 +2901,8 @@ static bool32 TryStartTrainerThrowAnim(u8 spriteId)
     struct Sprite *sprite = &gSprites[spriteId];
     u8 taskId;
 
-    if (!IsAnimatedTrainerSprite(sprite))
-        return FALSE;
+    if (!IsAnimatedTrainerSprite(sprite) || sprite->anims[TRAINER_FRONT_ANIM_THROW] == NULL)
+        return FALSE;   // no throw sequence: the idle loop keeps playing while she slides away
     StartSpriteAnim(sprite, TRAINER_FRONT_ANIM_THROW);
     sprite->callback = SpriteCallbackDummy;
     taskId = CreateTask(Task_DelayTrainerSlideOut, 5);
