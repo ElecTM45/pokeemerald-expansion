@@ -18,6 +18,7 @@ enum TrainerFrontAnim
     TRAINER_FRONT_ANIM_IDLE,   // loops while on screen
     TRAINER_FRONT_ANIM_THROW,  // sending out a Pokémon
     TRAINER_FRONT_ANIM_DEFEAT, // sliding back in after losing
+    TRAINER_FRONT_ANIM_COUNT,  // tables are this size; a missing entry (NULL) is skipped
 };
 
 #define TRAINER_PIC_SIZE (TRAINER_PIC_WIDTH * TRAINER_PIC_HEIGHT / 2)

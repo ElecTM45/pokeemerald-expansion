@@ -2541,7 +2541,8 @@ void BtlController_HandleTrainerSlide(enum BattlerId battler, enum TrainerPicID 
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].x += 32;
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].sSpeedX = -2;
         // Animated trainers come back defeated after losing
-        if (gBattleOutcome == B_OUTCOME_WON && gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].anims != gAnims_Trainer)
+        if (gBattleOutcome == B_OUTCOME_WON && gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].anims != gAnims_Trainer
+         && gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].anims[TRAINER_FRONT_ANIM_DEFEAT] != NULL)
             StartSpriteAnim(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], TRAINER_FRONT_ANIM_DEFEAT);
     }
     gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].callback = SpriteCB_TrainerSlideIn;
