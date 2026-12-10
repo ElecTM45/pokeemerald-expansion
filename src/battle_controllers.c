@@ -2877,8 +2877,8 @@ bool32 TwoOpponentIntroMons(enum BattlerId battler) // Double battle with both o
 
 // Animated trainer pics (see TrainerFrontPicInfo.animation) play their throw sequence and
 // stay on screen a moment before sliding away, so the throw can be seen.
-#define TRAINER_THROW_ANIM_FRAMES 36   // whole throw (33 ticks) plus a short beat
-#define TRAINER_THROW_RELEASE_TICK 16  // the release frame: the Poké Ball leaves her hand here
+#define TRAINER_THROW_ANIM_FRAMES 58   // whole throw (55 ticks) plus a short beat
+#define TRAINER_THROW_RELEASE_TICK 23  // the release frame: the Poké Ball leaves her hand here
 
 static bool32 IsAnimatedTrainerSprite(struct Sprite *sprite)
 {

@@ -173,8 +173,9 @@ const u16 gTrainerPalette_ChampionCynthia[] = INCGFX_U16("graphics/trainers/fron
 // Cynthia's battle animations. Frames:
 //  0-3  idle (taken from the reference video the user provided: body bob + hair sway)
 //  4-6  defeated: head bowed, slow breathing
-//  7-12 Poké Ball throw (graphics/trainers/front_pics/cynthia.png, made by
-//       tools/cynthia_anim/make_throw.py): base, anticipation, wind-up, release, follow-through, recovery
+//  7-21 Poké Ball throw (graphics/trainers/front_pics/cynthia.png, made by
+//       tools/cynthia_anim/make_throw.py): the whole arm swings overhand with squash & stretch;
+//       the ball itself is not drawn, the game animates the real one
 // Kept uncompressed so the sprite system can stream each frame straight from ROM.
 // All sheets share the palette of champion_cynthia.png (red Poké Ball = colour 14).
 static const u32 sTrainerFrontPicAnim_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia_anim.png", ".4bpp");
@@ -195,6 +196,15 @@ static const struct SpriteFrameImage sTrainerFrontPicFrames_ChampionCynthia[] =
     {sTrainerFrontPicThrow_ChampionCynthia + 3 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
     {sTrainerFrontPicThrow_ChampionCynthia + 4 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
     {sTrainerFrontPicThrow_ChampionCynthia + 5 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 6 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 7 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 8 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 9 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 10 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 11 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 12 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 13 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 14 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
 };
 
 // ~0.85 s loop, timings measured from the video
@@ -207,21 +217,31 @@ static const union AnimCmd sAnim_ChampionCynthia_Idle[] =
     ANIMCMD_JUMP(0),
 };
 
-// When she sends out a Pokémon: 6-frame throw (4-6 ticks each), then the idle loop while she
-// slides away. The game's own Poké Ball appears on the release frame (TRAINER_THROW_RELEASE_TICK).
+// When she sends out a Pokémon: 15-frame overhand throw (2-6 ticks each: fast on the whip, slower
+// on the hang time and the settle), then the idle loop while she slides away. The game's own
+// Poké Ball appears on the release frame (TRAINER_THROW_RELEASE_TICK).
 static const union AnimCmd sAnim_ChampionCynthia_Throw[] =
 {
-    ANIMCMD_FRAME(7, 4),   // base
-    ANIMCMD_FRAME(8, 6),   // anticipation, ball in hand
-    ANIMCMD_FRAME(9, 6),   // wind-up
-    ANIMCMD_FRAME(10, 5),  // release
-    ANIMCMD_FRAME(11, 6),  // follow-through
-    ANIMCMD_FRAME(12, 6),  // recovery
+    ANIMCMD_FRAME(7, 3),   // base
+    ANIMCMD_FRAME(8, 4),   // anticipation
+    ANIMCMD_FRAME(9, 3),   // wind-up
+    ANIMCMD_FRAME(10, 3),  // wind-up
+    ANIMCMD_FRAME(11, 6),  // top of the wind-up
+    ANIMCMD_FRAME(12, 2),  // whip (stretched)
+    ANIMCMD_FRAME(13, 2),  // whip (stretched)
+    ANIMCMD_FRAME(14, 4),  // release
+    ANIMCMD_FRAME(15, 4),  // overshoot
+    ANIMCMD_FRAME(16, 4),  // follow-through
+    ANIMCMD_FRAME(17, 4),  // follow-through
+    ANIMCMD_FRAME(18, 4),  // arm comes down
+    ANIMCMD_FRAME(19, 4),  // arm comes down
+    ANIMCMD_FRAME(20, 4),  // overshoot past rest
+    ANIMCMD_FRAME(21, 4),  // recovery
     ANIMCMD_FRAME(0, 17),
     ANIMCMD_FRAME(1, 10),
     ANIMCMD_FRAME(2, 14),
     ANIMCMD_FRAME(3, 10),
-    ANIMCMD_JUMP(6),
+    ANIMCMD_JUMP(15),
 };
 
 // When she slides back in after losing

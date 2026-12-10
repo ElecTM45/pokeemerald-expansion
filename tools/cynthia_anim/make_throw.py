@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """
-Cynthia's Poké Ball throw animation (6 frames, 64x384) generated from her 64x64 base sprite.
+Cynthia's Poké Ball throw animation (15 frames, 64x960) generated from her 64x64 base sprite.
 
 Usage: python3 tools/cynthia_anim/make_throw.py [base_sprite.png]
   (default: graphics/trainers/front_pics/champion_cynthia.png)
 
 1. Prepares the base: rescales to exactly 64x64 with NEAREST if needed and snaps every pixel to a
-   strict 16-colour palette (background green at index 0, Poké Ball red at index 14).
-2. Builds the 6 frames from the base's own pixels (body, face and palette are copied, never redrawn):
-     0 base pose
-     1 anticipation: right forearm (image right) raised holding a Poké Ball, torso leans back 1 px
-     2 wind-up: arm further back, blonde hair tips and coat hem lifted 1-2 px
-     3 release: arm forward and up, no ball (the game's own Poké Ball appears on this frame)
-     4 follow-through: arm comes down, the long hair on the left swings outwards late
-     5 recovery: back to the base pose, hair settling
-3. Writes graphics/trainers/front_pics/cynthia.png (indexed, 16 colours) and cynthia_preview.gif (x6).
+   strict 16-colour palette (background green at index 0).
+2. Builds an overhand throw from the base's own pixels (body, face and palette are copied, never
+   redrawn). The whole right arm (image right, shoulder to hand) rotates around the shoulder and is
+   squashed/stretched along its length, following the keyframes in KEYS: anticipation (body dips),
+   wind-up (arm rises behind her head, squashed, with hang time), a fast stretched whip forwards,
+   release with the arm out and up, overshoot, follow-through and settle. The body squashes and leans
+   with it and the long hair swings out late. The Poké Ball is not drawn: the game animates the real
+   one, from the release frame.
+3. Writes graphics/trainers/front_pics/cynthia.png (indexed, 16 colours) and cynthia_preview.gif (x6,
+   real speed).
 """
+import math
 import sys
 from pathlib import Path
 
@@ -30,10 +32,9 @@ GIF = ROOT / "cynthia_preview.gif"
 SIZE = 64
 BG_GREEN = (32, 176, 72)
 BALL_RED = (232, 56, 48)
-RED, WHITE, BLACK = 14, 1, 13          # palette slots used by the Poké Ball
+RED, BLACK = 14, 13                   # palette slots: red kept for the Poké Ball colour, black outline
 HAIR = {2, 5, 7}                      # blonde shades
 COAT = {11, 12, 13}                   # coat greys/black
-DURATIONS = [4, 6, 6, 5, 6, 6]        # ticks, same as the ANIMCMD_FRAMEs in src/data/graphics/trainers.h
 
 
 # ---------- 1. base sprite: 64x64, strict 16-colour palette, green at index 0 ----------
@@ -69,41 +70,6 @@ def prepare_base(path):
 
 
 # ---------- helpers ----------
-def forearm_mask(a):
-    """Sleeve + hand on the image right: everything right of the gap next to the coat, below the elbow."""
-    sub = a.copy()
-    sub[:31] = 0
-    for r in range(31, SIZE):
-        gaps = np.nonzero(sub[r, 38:50] == 0)[0]
-        if len(gaps):
-            sub[r, :38 + gaps[0]] = 0
-        else:
-            sub[r] = 0
-    m = np.zeros_like(a, bool)
-    stack = [(40, 44)]
-    while stack:
-        y, x = stack.pop()
-        if 0 <= y < SIZE and 0 <= x < SIZE and not m[y, x] and sub[y, x]:
-            m[y, x] = True
-            stack += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
-    return m
-
-
-def move(a, mask, dx, dy, on_top=True, stretch=False):
-    out = a.copy()
-    if not stretch:          # stretch: leave the old pixels behind so the sleeve stays joined
-        out[mask] = 0
-    ys, xs = np.nonzero(mask)
-    ny, nx = ys + dy, xs + dx
-    ok = (ny >= 0) & (ny < SIZE) & (nx >= 0) & (nx < SIZE)
-    if on_top:
-        out[ny[ok], nx[ok]] = a[ys[ok], xs[ok]]
-    else:
-        free = out[ny[ok], nx[ok]] == 0
-        out[ny[ok][free], nx[ok][free]] = a[ys[ok][free], xs[ok][free]]
-    return out
-
-
 def lean(a, top, pivot=44):
     """Tilt the torso: row r shifts top*(pivot-r)/pivot px, feet stay planted."""
     out = np.zeros_like(a)
@@ -115,16 +81,6 @@ def lean(a, top, pivot=44):
             out[r, :SIZE + s] = a[r, -s:]
         else:
             out[r] = a[r]
-    return out
-
-
-def ball(a, x, y):
-    out = a.copy()
-    shape = [" KKK ", "KRRRK", "KKWKK", "KWWWK", " KKK "]
-    for j, line in enumerate(shape):
-        for i, c in enumerate(line):
-            if c != " ":
-                out[y + j, x + i] = {"K": BLACK, "R": RED, "W": WHITE}[c]
     return out
 
 
@@ -159,44 +115,136 @@ def hair_swing(a, amp, start=31):
     return out
 
 
-def lift_hair_tips(a, px):
-    """Hair tips (bottom rows of the left strand) lifted px rows."""
-    out = a.copy()
-    tips = [(r, x0, x1) for r, x0, x1 in left_hair_rows(a) if r >= 40]
-    for r, x0, x1 in tips:
-        for x in range(x0, x1):
-            if a[r, x] in HAIR and r - px >= 0:
-                out[r, x] = 0
-    for r, x0, x1 in tips:
-        for x in range(x0, x1):
-            if a[r, x] in HAIR and r - px >= 0 and out[r - px, x] in (0, *HAIR):
-                out[r - px, x] = a[r, x]
-    return out
-
-
-def lift_coat_hem(a, px=1, rows=range(46, 56), xs=range(12, 46)):
-    """Coat hem lifted px: coat rows move up, the hem line loses px rows (legs show under it)."""
-    out = a.copy()
-    for _ in range(px):
-        src = out.copy()
-        for r in rows:
-            for x in xs:
-                below = src[r + 1, x]
-                if src[r, x] in COAT or below in COAT:
-                    out[r, x] = below if (below in COAT or r + 1 >= rows.stop) else 0
-    return out
-
-
 # ---------- 2. frames ----------
+SHOULDER = (26.5, 39.0)   # (row, col) pivot of her right arm (image right): top of the sleeve
+
+
+def whole_arm_mask(a):
+    """Whole right arm (image right): upper arm + forearm + hand, everything right of the gap that
+    separates it from the coat, from the shoulder down."""
+    gap = {}
+    for r in range(26, SIZE):
+        nz = np.nonzero(a[r, 34:50] == 0)[0]
+        gap[r] = 34 + nz[0] if len(nz) else None
+    m = np.zeros_like(a, bool)
+    for r in range(26, 44):
+        g = gap[r] if gap[r] is not None and r >= 31 else 37   # rows 26-30: the sleeve below the shoulder
+        m[r, g:] = a[r, g:] > 0
+    # keep only what is connected to the hand
+    keep = np.zeros_like(m)
+    stack = [(40, 44)]
+    while stack:
+        y, x = stack.pop()
+        if 0 <= y < SIZE and 0 <= x < SIZE and m[y, x] and not keep[y, x]:
+            keep[y, x] = True
+            stack += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+    return keep
+
+
+SKIN = {3, 6, 8, 10}   # hand colours (kept as they are on the edge, no black outline over them)
+
+
+def pose_arm(a, arm, angle, stretch, ss=4):
+    """Rotate the arm `angle` degrees around the shoulder (0 = as drawn, + = outwards/up to the right)
+    and scale it `stretch` along its length (squash & stretch).
+    Each output pixel takes ss x ss samples of the original arm and keeps the majority colour
+    (RotSprite-style), so the arm keeps clean shapes and only its own colours; then single-pixel
+    holes are filled, stray pixels removed and the sleeve keeps its black outline."""
+    out = a.copy()
+    out[arm] = 0
+    ys, xs = np.nonzero(arm)
+    pr, pc = SHOULDER
+    ax = np.array([xs.mean() - pc, ys.mean() - pr])
+    ax /= np.linalg.norm(ax)
+    perp = np.array([-ax[1], ax[0]])
+    t = math.radians(angle)
+    c, s = math.cos(t), math.sin(t)
+    offs = [(k + 0.5) / ss for k in range(ss)]
+    posed = np.zeros_like(a)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            votes = {}
+            for oy in offs:
+                for ox in offs:
+                    dx, dy = x + ox - pc, y + oy - pr
+                    rx = dx * c - dy * s
+                    ry = dx * s + dy * c
+                    u = (rx * ax[0] + ry * ax[1]) / stretch
+                    w = rx * perp[0] + ry * perp[1]
+                    ix = int(math.floor(pc + u * ax[0] + w * perp[0]))
+                    iy = int(math.floor(pr + u * ax[1] + w * perp[1]))
+                    v = a[iy, ix] if 0 <= ix < SIZE and 0 <= iy < SIZE and arm[iy, ix] else 0
+                    votes[v] = votes.get(v, 0) + 1
+            covered = ss * ss - votes.get(0, 0)
+            if covered * 2 >= ss * ss:
+                votes.pop(0, None)
+                posed[y, x] = max(votes, key=votes.get)
+    m = posed > 0
+    # fill 1-pixel holes, drop pixels with fewer than 2 arm neighbours
+    for _ in range(2):
+        nb = sum(np.roll(np.roll(m, dy, 0), dx, 1) for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        holes = ~m & (nb >= 3)
+        for y, x in zip(*np.nonzero(holes)):
+            around = [posed[y + dy, x + dx] for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                      if 0 <= y + dy < SIZE and 0 <= x + dx < SIZE and posed[y + dy, x + dx]]
+            posed[y, x] = max(set(around), key=around.count)
+        m = posed > 0
+        nb = sum(np.roll(np.roll(m, dy, 0), dx, 1) for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        posed[m & (nb < 2)] = 0
+        m = posed > 0
+    # black outline on the sleeve where it meets the background
+    nb_bg = np.zeros_like(m)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        nb_bg |= ~np.roll(np.roll(m | (out > 0), dy, 0), dx, 1)
+    edge = m & nb_bg & ~np.isin(posed, list(SKIN))
+    posed[edge] = BLACK
+    out[m] = posed[m]
+    return out
+
+
+def squash_body(a, amount, rows=(22, 40)):
+    """Body squash anchored at the feet: remove `amount` redundant rows (torso, then coat)."""
+    out = a
+    for k in range(amount):
+        lo, hi = (14, 30) if k == 0 else (34, 50)
+        r = min(range(lo, hi), key=lambda r: (out[r] != out[r + 1]).sum())
+        out = np.vstack([np.zeros((1, SIZE), a.dtype), np.delete(out, r, axis=0)])
+    return out
+
+
+# keyframes: arm angle, arm stretch, body squash px, lean px (+ back / - forward), hair swing px, ticks
+# Overhand throw: the arm goes up behind her head, whips forwards and ends extended out and up.
+KEYS = [
+    (0,    1.00, 0,  0, 0, 3),   # base
+    (25,   0.95, 1,  1, 0, 4),   # anticipation: body dips, arm starts to rise
+    (80,   0.92, 1,  1, 0, 3),   # wind-up
+    (135,  0.90, 1,  1, 1, 3),
+    (165,  0.90, 1,  1, 1, 6),   # top of the wind-up, arm squashed, a beat of hang time
+    (135,  1.12, 0,  0, 1, 2),   # whip forwards (stretched smear)
+    (105,  1.15, 0, -1, 2, 2),
+    (95,   1.15, 0, -2, 2, 4),   # release: arm out forwards and up, the Poké Ball leaves her hand
+    (82,   1.08, 0, -2, 2, 4),   # overshoot
+    (70,   1.00, 0, -1, 2, 4),   # follow-through, hair still swinging out
+    (50,   1.00, 1, -1, 1, 4),
+    (28,   1.00, 1,  0, 1, 4),   # arm comes down, body settles
+    (10,   1.00, 0,  0, 1, 4),
+    (-5,   1.00, 0,  0, 0, 4),   # small overshoot past the rest pose
+    (0,    1.00, 0,  0, 0, 4),   # recovery
+]
+RELEASE_FRAME = 7
+DURATIONS = [k[5] for k in KEYS]
+
+
 def build(base):
-    arm = forearm_mask(base)
-    f0 = base
-    f1 = lean(ball(move(base, arm, 0, -2), 43, 35), +1)                    # anticipation
-    f2 = lean(ball(move(lift_coat_hem(lift_hair_tips(base, 2)), arm, 2, -4), 45, 33), +1)  # wind-up
-    f3 = lean(move(hair_swing(base, 1), arm, -1, -6), -1)                    # release, no ball
-    f4 = lean(move(hair_swing(base, 2), arm, 0, 1, stretch=True), -1)        # follow-through
-    f5 = hair_swing(base, 1)                                                 # recovery
-    return [f0, f1, f2, f3, f4, f5]
+    arm = whole_arm_mask(base)
+    frames = []
+    for angle, stretch, sq, lean_px, hair, _ in KEYS:
+        f = hair_swing(base, hair) if hair else base
+        f = pose_arm(f, arm, angle, stretch)
+        f = squash_body(f, sq)
+        f = lean(f, lean_px)
+        frames.append(f)
+    return frames
 
 
 def main():
@@ -206,14 +254,14 @@ def main():
     sheet = Image.fromarray(np.vstack(frames), "P")
     sheet.putpalette(flat)
     sheet.save(OUT)
-    assert sheet.size == (64, 384) and max(np.array(sheet).ravel()) < 16
+    assert sheet.size == (64, 64 * len(frames)) and max(np.array(sheet).ravel()) < 16
     gif = []
     for f in frames:
         x = Image.fromarray(f, "P")
         x.putpalette(flat)
         gif.append(x.convert("RGB").resize((SIZE * 6, SIZE * 6), Image.NEAREST))
     gif[0].save(GIF, save_all=True, append_images=gif[1:], loop=0,
-                duration=[int(t * 1000 / 60) * 4 for t in DURATIONS])   # GIF shown 4x slower to see each frame
+                duration=[max(20, int(t * 1000 / 60)) for t in DURATIONS])   # real speed
     print(f"{OUT.relative_to(ROOT)}: {sheet.size}, {len(set(np.array(sheet).ravel()))} colours used")
     print(f"{GIF.relative_to(ROOT)}: x6")
 
