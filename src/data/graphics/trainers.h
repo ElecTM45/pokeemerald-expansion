@@ -170,103 +170,40 @@ const u16 gTrainerPalette_Youngster[] = INCGFX_U16("graphics/trainers/front_pics
 const u32 gTrainerFrontPic_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia.png", ".4bpp.smol");
 const u16 gTrainerPalette_ChampionCynthia[] = INCGFX_U16("graphics/trainers/front_pics/champion_cynthia.png", ".gbapal");
 
-// Cynthia's battle animations, all built from the sprite the user provided (same palette,
-// red Poké Ball = colour 14). Frames:
-//  0-31  idle: fluid loop with squash & stretch, hair wave, coat and arm follow-through
-//        (graphics/trainers/front_pics/cynthia_idle.png, tools/cynthia_anim/make_idle.py)
-//  32-34 defeated: head bowed, slow breathing (cynthia_defeat.png)
-//  35-40 Poké Ball throw: base, anticipation, wind-up, release, follow-through, recovery
-//        (cynthia.png, tools/cynthia_anim/make_throw.py)
+// Cynthia's battle animations. Frames:
+//  0-3  idle (taken from the reference video the user provided: body bob + hair sway)
+//  4-6  defeated: head bowed, slow breathing
+//  7-12 Poké Ball throw (graphics/trainers/front_pics/cynthia.png, made by
+//       tools/cynthia_anim/make_throw.py): base, anticipation, wind-up, release, follow-through, recovery
 // Kept uncompressed so the sprite system can stream each frame straight from ROM.
-static const u32 sTrainerFrontPicIdle_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/cynthia_idle.png", ".4bpp");
-static const u32 sTrainerFrontPicDefeat_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/cynthia_defeat.png", ".4bpp");
+// All sheets share the palette of champion_cynthia.png (red Poké Ball = colour 14).
+static const u32 sTrainerFrontPicAnim_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia_anim.png", ".4bpp");
 static const u32 sTrainerFrontPicThrow_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/cynthia.png", ".4bpp");
-
-#define CYNTHIA_FRAME(sheet, n) {sheet + (n) * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE}
-#define CYNTHIA_IDLE    0
-#define CYNTHIA_DEFEAT 32
-#define CYNTHIA_THROW  35
 
 static const struct SpriteFrameImage sTrainerFrontPicFrames_ChampionCynthia[] =
 {
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 0),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 1),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 2),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 3),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 4),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 5),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 6),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 7),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 8),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 9),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 10),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 11),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 12),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 13),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 14),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 15),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 16),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 17),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 18),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 19),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 20),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 21),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 22),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 23),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 24),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 25),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 26),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 27),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 28),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 29),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 30),
-    CYNTHIA_FRAME(sTrainerFrontPicIdle_ChampionCynthia, 31),
-    CYNTHIA_FRAME(sTrainerFrontPicDefeat_ChampionCynthia, 0),
-    CYNTHIA_FRAME(sTrainerFrontPicDefeat_ChampionCynthia, 1),
-    CYNTHIA_FRAME(sTrainerFrontPicDefeat_ChampionCynthia, 2),
-    CYNTHIA_FRAME(sTrainerFrontPicThrow_ChampionCynthia, 0),
-    CYNTHIA_FRAME(sTrainerFrontPicThrow_ChampionCynthia, 1),
-    CYNTHIA_FRAME(sTrainerFrontPicThrow_ChampionCynthia, 2),
-    CYNTHIA_FRAME(sTrainerFrontPicThrow_ChampionCynthia, 3),
-    CYNTHIA_FRAME(sTrainerFrontPicThrow_ChampionCynthia, 4),
-    CYNTHIA_FRAME(sTrainerFrontPicThrow_ChampionCynthia, 5),
+    {sTrainerFrontPicAnim_ChampionCynthia + 0 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 1 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 2 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 3 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 4 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 5 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 6 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 0 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 1 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 2 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 3 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 4 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicThrow_ChampionCynthia + 5 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
 };
 
-// 32 frames x 4 ticks: a ~2.1 s loop
+// ~0.85 s loop, timings measured from the video
 static const union AnimCmd sAnim_ChampionCynthia_Idle[] =
 {
-    ANIMCMD_FRAME(0, 4),
-    ANIMCMD_FRAME(1, 4),
-    ANIMCMD_FRAME(2, 4),
-    ANIMCMD_FRAME(3, 4),
-    ANIMCMD_FRAME(4, 4),
-    ANIMCMD_FRAME(5, 4),
-    ANIMCMD_FRAME(6, 4),
-    ANIMCMD_FRAME(7, 4),
-    ANIMCMD_FRAME(8, 4),
-    ANIMCMD_FRAME(9, 4),
-    ANIMCMD_FRAME(10, 4),
-    ANIMCMD_FRAME(11, 4),
-    ANIMCMD_FRAME(12, 4),
-    ANIMCMD_FRAME(13, 4),
-    ANIMCMD_FRAME(14, 4),
-    ANIMCMD_FRAME(15, 4),
-    ANIMCMD_FRAME(16, 4),
-    ANIMCMD_FRAME(17, 4),
-    ANIMCMD_FRAME(18, 4),
-    ANIMCMD_FRAME(19, 4),
-    ANIMCMD_FRAME(20, 4),
-    ANIMCMD_FRAME(21, 4),
-    ANIMCMD_FRAME(22, 4),
-    ANIMCMD_FRAME(23, 4),
-    ANIMCMD_FRAME(24, 4),
-    ANIMCMD_FRAME(25, 4),
-    ANIMCMD_FRAME(26, 4),
-    ANIMCMD_FRAME(27, 4),
-    ANIMCMD_FRAME(28, 4),
-    ANIMCMD_FRAME(29, 4),
-    ANIMCMD_FRAME(30, 4),
-    ANIMCMD_FRAME(31, 4),
+    ANIMCMD_FRAME(0, 17),
+    ANIMCMD_FRAME(1, 10),
+    ANIMCMD_FRAME(2, 14),
+    ANIMCMD_FRAME(3, 10),
     ANIMCMD_JUMP(0),
 };
 
@@ -274,54 +211,26 @@ static const union AnimCmd sAnim_ChampionCynthia_Idle[] =
 // slides away. The game's own Poké Ball appears on the release frame (TRAINER_THROW_RELEASE_TICK).
 static const union AnimCmd sAnim_ChampionCynthia_Throw[] =
 {
-    ANIMCMD_FRAME(CYNTHIA_THROW + 0, 4),   // base
-    ANIMCMD_FRAME(CYNTHIA_THROW + 1, 6),   // anticipation, ball in hand
-    ANIMCMD_FRAME(CYNTHIA_THROW + 2, 6),   // wind-up
-    ANIMCMD_FRAME(CYNTHIA_THROW + 3, 5),   // release
-    ANIMCMD_FRAME(CYNTHIA_THROW + 4, 6),   // follow-through
-    ANIMCMD_FRAME(CYNTHIA_THROW + 5, 6),   // recovery
-    ANIMCMD_FRAME(0, 4),
-    ANIMCMD_FRAME(1, 4),
-    ANIMCMD_FRAME(2, 4),
-    ANIMCMD_FRAME(3, 4),
-    ANIMCMD_FRAME(4, 4),
-    ANIMCMD_FRAME(5, 4),
-    ANIMCMD_FRAME(6, 4),
-    ANIMCMD_FRAME(7, 4),
-    ANIMCMD_FRAME(8, 4),
-    ANIMCMD_FRAME(9, 4),
-    ANIMCMD_FRAME(10, 4),
-    ANIMCMD_FRAME(11, 4),
-    ANIMCMD_FRAME(12, 4),
-    ANIMCMD_FRAME(13, 4),
-    ANIMCMD_FRAME(14, 4),
-    ANIMCMD_FRAME(15, 4),
-    ANIMCMD_FRAME(16, 4),
-    ANIMCMD_FRAME(17, 4),
-    ANIMCMD_FRAME(18, 4),
-    ANIMCMD_FRAME(19, 4),
-    ANIMCMD_FRAME(20, 4),
-    ANIMCMD_FRAME(21, 4),
-    ANIMCMD_FRAME(22, 4),
-    ANIMCMD_FRAME(23, 4),
-    ANIMCMD_FRAME(24, 4),
-    ANIMCMD_FRAME(25, 4),
-    ANIMCMD_FRAME(26, 4),
-    ANIMCMD_FRAME(27, 4),
-    ANIMCMD_FRAME(28, 4),
-    ANIMCMD_FRAME(29, 4),
-    ANIMCMD_FRAME(30, 4),
-    ANIMCMD_FRAME(31, 4),
+    ANIMCMD_FRAME(7, 4),   // base
+    ANIMCMD_FRAME(8, 6),   // anticipation, ball in hand
+    ANIMCMD_FRAME(9, 6),   // wind-up
+    ANIMCMD_FRAME(10, 5),  // release
+    ANIMCMD_FRAME(11, 6),  // follow-through
+    ANIMCMD_FRAME(12, 6),  // recovery
+    ANIMCMD_FRAME(0, 17),
+    ANIMCMD_FRAME(1, 10),
+    ANIMCMD_FRAME(2, 14),
+    ANIMCMD_FRAME(3, 10),
     ANIMCMD_JUMP(6),
 };
 
 // When she slides back in after losing
 static const union AnimCmd sAnim_ChampionCynthia_Defeat[] =
 {
-    ANIMCMD_FRAME(CYNTHIA_IDLE, 8),
-    ANIMCMD_FRAME(CYNTHIA_DEFEAT + 0, 10),
-    ANIMCMD_FRAME(CYNTHIA_DEFEAT + 1, 40),
-    ANIMCMD_FRAME(CYNTHIA_DEFEAT + 2, 40),
+    ANIMCMD_FRAME(0, 8),
+    ANIMCMD_FRAME(4, 10),
+    ANIMCMD_FRAME(5, 40),
+    ANIMCMD_FRAME(6, 40),
     ANIMCMD_JUMP(2),
 };
 
@@ -331,11 +240,6 @@ static const union AnimCmd *const sAnims_ChampionCynthia[] =
     [TRAINER_FRONT_ANIM_THROW] = sAnim_ChampionCynthia_Throw,
     [TRAINER_FRONT_ANIM_DEFEAT] = sAnim_ChampionCynthia_Defeat,
 };
-
-#undef CYNTHIA_FRAME
-#undef CYNTHIA_IDLE
-#undef CYNTHIA_DEFEAT
-#undef CYNTHIA_THROW
 const u32 gTrainerFrontPic_ChampionWallace[] = INCGFX_U32("graphics/trainers/front_pics/champion_wallace.png", ".4bpp.smol");
 const u16 gTrainerPalette_ChampionWallace[] = INCGFX_U16("graphics/trainers/front_pics/champion_wallace.png", ".gbapal");
 
