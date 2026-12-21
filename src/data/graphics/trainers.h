@@ -1240,6 +1240,7 @@ const struct TrainerPicInfo gTrainerPicInfo[TRAINER_PIC_COUNT] =
             .paletteData = gTrainerPalette_ChampionCynthia,
             .animation = sAnims_ChampionCynthia,
             .frameImages = sTrainerFrontPicFrames_ChampionCynthia,
+            .subspriteTables = sTrainerSubspriteTable_80x80,
             .mugshotRotation = 0x200,
         }},
     },

@@ -428,6 +428,16 @@ static void UNUSED UnusedDoBattleSpriteAffineAnim(struct Sprite *sprite, bool8 p
 }
 
 #define sSpeedX data[0]
+#define sPlayIntroAnim data[7] // set for trainer front pics with TRAINER_FRONT_ANIM_INTRO
+
+static void TryStartTrainerIntroAnim(struct Sprite *sprite)
+{
+    if (sprite->sPlayIntroAnim)
+    {
+        sprite->sPlayIntroAnim = FALSE;
+        StartSpriteAnim(sprite, TRAINER_FRONT_ANIM_INTRO);
+    }
+}
 
 void SpriteCB_TrainerSlideIn(struct Sprite *sprite)
 {
@@ -440,6 +450,7 @@ void SpriteCB_TrainerSlideIn(struct Sprite *sprite)
                 sprite->callback = SpriteCB_TrainerSlideVertical;
             else
                 sprite->callback = SpriteCallbackDummy;
+            TryStartTrainerIntroAnim(sprite);
         }
     }
 }
@@ -453,6 +464,7 @@ void SpriteCB_TrainerSpawn(struct Sprite *sprite)
             sprite->callback = SpriteCB_TrainerSlideVertical;
         else
             sprite->callback = SpriteCallbackDummy;
+        TryStartTrainerIntroAnim(sprite);
     }
 }
 
@@ -465,6 +477,7 @@ static void SpriteCB_TrainerSlideVertical(struct Sprite *sprite)
 }
 
 #undef sSpeedX
+#undef sPlayIntroAnim
 
 void InitAndLaunchChosenStatusAnimation(enum BattlerId battler, bool32 isVolatile, u32 status)
 {

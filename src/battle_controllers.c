@@ -28,6 +28,7 @@
 #include "test_runner.h"
 #include "text.h"
 #include "trainer.h"
+#include "widescreen.h"
 #include "util.h"
 #include "wild_encounter.h"
 #include "constants/abilities.h"
@@ -2447,6 +2448,18 @@ void BtlController_HandleReturnMonToBall(enum BattlerId battler)
 // that use an animated back pic.
 
 #define sSpeedX data[0]
+#define sPlayIntroAnim data[7]
+
+// Trainer pics bigger than 64x64 are drawn in pieces
+static void TrySetTrainerFrontSubsprites(struct Sprite *sprite, enum TrainerPicID trainerPicId)
+{
+    const struct SubspriteTable *subspriteTables = GetTrainerFrontPicSubsprites(trainerPicId);
+
+    if (subspriteTables == NULL)
+        return;
+    SetSubspriteTables(sprite, subspriteTables);
+    sprite->subspriteMode = SUBSPRITES_IGNORE_PRIORITY;
+}
 
 void BtlController_HandleDrawTrainerPic(enum BattlerId battler, enum TrainerPicID trainerPicId, bool32 isFrontPic, s16 xPos, s16 yPos, s32 subpriority)
 {
@@ -2463,6 +2476,9 @@ void BtlController_HandleDrawTrainerPic(enum BattlerId battler, enum TrainerPicI
 
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].oam.paletteNum = IndexOfSpritePaletteTag(GetTrainerPicTag(trainerPicId, TRUE));
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].x2 = -DISPLAY_WIDTH;
+        TrySetTrainerFrontSubsprites(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], trainerPicId);
+        if (gMultiuseSpriteTemplate.anims != gAnims_Trainer && gMultiuseSpriteTemplate.anims[TRAINER_FRONT_ANIM_INTRO] != NULL)
+            gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].sPlayIntroAnim = TRUE;
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].sSpeedX = 2;
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].oam.affineParam = trainerPicId;
     }
@@ -2483,6 +2499,7 @@ void BtlController_HandleDrawTrainerPic(enum BattlerId battler, enum TrainerPicI
             gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].oam.affineMode = ST_OAM_AFFINE_OFF;
             gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].hFlip = 1;
             gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].y2 = 48;
+            TrySetTrainerFrontSubsprites(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], trainerPicId);
         }
         else
         {
@@ -2537,7 +2554,8 @@ void BtlController_HandleTrainerSlide(enum BattlerId battler, enum TrainerPicID 
         gBattleStruct->trainerSlideSpriteIds[battler] = CreateSprite(&gMultiuseSpriteTemplate, 176, 40, 0);
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].oam.affineParam = trainerPicId;
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].oam.paletteNum = IndexOfSpritePaletteTag(GetTrainerPicTag(trainerPicId, TRUE));
-        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].x2 = 96;
+        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].x2 = 96 + (gWideExtra & ~1); // from outside the picture, 2 pixels a frame
+        TrySetTrainerFrontSubsprites(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], trainerPicId);
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].x += 32;
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].sSpeedX = -2;
         // Animated trainers come back defeated after losing
@@ -2551,12 +2569,13 @@ void BtlController_HandleTrainerSlide(enum BattlerId battler, enum TrainerPicID 
 }
 
 #undef sSpeedX
+#undef sPlayIntroAnim
 
 void BtlController_HandleTrainerSlideBack(enum BattlerId battler, s16 data0, bool32 startAnim)
 {
     SetSpritePrimaryCoordsFromSecondaryCoords(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]]);
     gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[0] = data0;
-    gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[2] = IsOnPlayerSide(battler) ? -40 : 280;
+    gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[2] = IsOnPlayerSide(battler) ? -40 - (s32)gWideExtra : 280 + (s32)gWideExtra;
     gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[4] = gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].y;
     gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].callback = StartAnimLinearTranslation;
     StoreSpriteCallbackInData6(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], SpriteCallbackDummy);
@@ -2921,12 +2940,12 @@ void BtlController_HandleIntroTrainerBallThrow(enum BattlerId battler, u16 tagTr
     if (side == B_SIDE_PLAYER)
     {
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[0] = 50;
-        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[2] = -40;
+        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[2] = -40 - (s32)gWideExtra;
     }
     else
     {
         gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[0] = 35;
-        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[2] = 280;
+        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[2] = 280 + (s32)gWideExtra;
     }
 
     gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[4] = gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].y;

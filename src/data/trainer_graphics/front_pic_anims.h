@@ -1,29 +1,69 @@
-// Cynthia's battle animations (TRAINER_PIC_CHAMPION_CYNTHIA). Frames:
-//  0-3   idle breathing (taken from the reference video: body bob + hair sway)
-// Only the idle loop for now: it keeps playing when she throws the Poké Ball and when she loses.
-// Kept uncompressed so the sprite system can stream each frame straight from ROM.
-// All sheets share the palette of champion_cynthia.png (red Poké Ball = colour 14).
-static const u32 sTrainerFrontPicAnim_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia_anim.png", ".4bpp");
+// Sprites de entrenador de 80x80: más grandes que el máximo de la GBA (64x64), se arman con 6 piezas.
+// La hoja la genera tools/cynthia_anim/big_trainer_sheet.py, que ordena los tiles como acá.
+#define TRAINER_BIG_PIC_SIZE (80 * 80 / 2)
+
+static const struct Subsprite sTrainerSubsprites_80x80[] =
+{
+    {.x = -41, .y = -40, .shape = SPRITE_SHAPE(64x64), .size = SPRITE_SIZE(64x64), .tileOffset = 0},
+    {.x = -41, .y =  24, .shape = SPRITE_SHAPE(32x16), .size = SPRITE_SIZE(32x16), .tileOffset = 64},
+    {.x =  -9, .y =  24, .shape = SPRITE_SHAPE(32x16), .size = SPRITE_SIZE(32x16), .tileOffset = 72},
+    {.x =  23, .y = -40, .shape = SPRITE_SHAPE(16x32), .size = SPRITE_SIZE(16x32), .tileOffset = 80},
+    {.x =  23, .y =  -8, .shape = SPRITE_SHAPE(16x32), .size = SPRITE_SIZE(16x32), .tileOffset = 88},
+    {.x =  23, .y =  24, .shape = SPRITE_SHAPE(16x16), .size = SPRITE_SIZE(16x16), .tileOffset = 96},
+};
+
+static const struct SubspriteTable sTrainerSubspriteTable_80x80[] =
+{
+    {ARRAY_COUNT(sTrainerSubsprites_80x80), sTrainerSubsprites_80x80},
+};
+
+// Cynthia (TRAINER_PIC_CHAMPION_CYNTHIA): los cuadros y los tiempos de Pokémon Platino.
+//  0-2  señala al rival, con el pelo al viento
+//  3-4  baja el brazo y el pelo se vuela
+// Sin comprimir, para copiar cada cuadro directo de la ROM. Usa la paleta de champion_cynthia.png.
+// Para cambiarla: editar champion_cynthia_battle.png y regenerar la hoja.
+static const u32 sTrainerFrontPicAnim_ChampionCynthia[] = INCGFX_U32("graphics/trainers/front_pics/champion_cynthia_battle_sheet.png", ".4bpp");
 
 static const struct SpriteFrameImage sTrainerFrontPicFrames_ChampionCynthia[] =
 {
-    {sTrainerFrontPicAnim_ChampionCynthia + 0 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
-    {sTrainerFrontPicAnim_ChampionCynthia + 1 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
-    {sTrainerFrontPicAnim_ChampionCynthia + 2 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
-    {sTrainerFrontPicAnim_ChampionCynthia + 3 * TRAINER_PIC_SIZE / 4, TRAINER_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 0 * TRAINER_BIG_PIC_SIZE / 4, TRAINER_BIG_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 1 * TRAINER_BIG_PIC_SIZE / 4, TRAINER_BIG_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 2 * TRAINER_BIG_PIC_SIZE / 4, TRAINER_BIG_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 3 * TRAINER_BIG_PIC_SIZE / 4, TRAINER_BIG_PIC_SIZE},
+    {sTrainerFrontPicAnim_ChampionCynthia + 4 * TRAINER_BIG_PIC_SIZE / 4, TRAINER_BIG_PIC_SIZE},
 };
 
-// ~0.85 s loop, timings measured from the video
 static const union AnimCmd sAnim_ChampionCynthia_Idle[] =
 {
-    ANIMCMD_FRAME(0, 17),
+    ANIMCMD_FRAME(0, 4),
+    ANIMCMD_END,
+};
+
+// front_anim.json de Platino, cuadro por cuadro (en 1/60 s)
+static const union AnimCmd sAnim_ChampionCynthia_Intro[] =
+{
+    ANIMCMD_FRAME(0, 10),
     ANIMCMD_FRAME(1, 10),
-    ANIMCMD_FRAME(2, 14),
+    ANIMCMD_FRAME(0, 10),
+    ANIMCMD_FRAME(1, 10),
+    ANIMCMD_FRAME(0, 10),
+    ANIMCMD_FRAME(1, 10),
+    ANIMCMD_FRAME(0, 10),
+    ANIMCMD_FRAME(1, 10),
+    ANIMCMD_FRAME(0, 10),
+    ANIMCMD_FRAME(1, 10),
+    ANIMCMD_FRAME(0, 10),
+    ANIMCMD_FRAME(1, 12),
+    ANIMCMD_FRAME(0, 30),
+    ANIMCMD_FRAME(1, 2),
+    ANIMCMD_FRAME(2, 4),
     ANIMCMD_FRAME(3, 10),
-    ANIMCMD_JUMP(0),
+    ANIMCMD_FRAME(4, 50),
+    ANIMCMD_END,
 };
 
 static const union AnimCmd *const sAnims_ChampionCynthia[TRAINER_FRONT_ANIM_COUNT] =
 {
     [TRAINER_FRONT_ANIM_IDLE] = sAnim_ChampionCynthia_Idle,
+    [TRAINER_FRONT_ANIM_INTRO] = sAnim_ChampionCynthia_Intro,
 };

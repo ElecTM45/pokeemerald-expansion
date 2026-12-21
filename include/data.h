@@ -18,6 +18,7 @@ enum TrainerFrontAnim
     TRAINER_FRONT_ANIM_IDLE,   // loops while on screen
     TRAINER_FRONT_ANIM_THROW,  // sending out a Pokémon
     TRAINER_FRONT_ANIM_DEFEAT, // sliding back in after losing
+    TRAINER_FRONT_ANIM_INTRO,  // once, when the trainer reaches their place at the start of the battle
     TRAINER_FRONT_ANIM_COUNT,  // tables are this size; a missing entry (NULL) is skipped
 };
 
@@ -46,6 +47,7 @@ struct TrainerFrontPicInfo
     const u16 *paletteData;
     const union AnimCmd *const *const animation;
     const struct SpriteFrameImage *frameImages; // optional: uncompressed frames used by .animation in battle
+    const struct SubspriteTable *subspriteTables; // optional: .frameImages bigger than 64x64, drawn in pieces
     const struct Coords16 mugshotCoords;
     s16 mugshotRotation;
 };
@@ -399,6 +401,11 @@ static inline enum TrainerPicID SanitizeBackTrainerPic(enum TrainerPicID trainer
 static inline const u32 *GetTrainerFrontPicData(enum TrainerPicID trainerPic)
 {
     return gTrainerPicInfo[SanitizeFrontTrainerPic(trainerPic)].frontPic->imageData;
+}
+
+static inline const struct SubspriteTable *GetTrainerFrontPicSubsprites(enum TrainerPicID trainerPic)
+{
+    return gTrainerPicInfo[SanitizeFrontTrainerPic(trainerPic)].frontPic->subspriteTables;
 }
 
 static inline const u16 *GetTrainerFrontPicPalette(enum TrainerPicID trainerPic)

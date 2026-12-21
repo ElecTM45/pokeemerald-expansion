@@ -2640,6 +2640,10 @@ static void Mugshots_CreateTrainerPics(struct Task *task)
     opponentSpriteA->callback = SpriteCB_MugshotTrainerPic;
     playerSprite->callback = SpriteCB_MugshotTrainerPic;
 
+    // En pantalla ancha esperan a la vista, a los costados: se muestran recién al entrar
+    opponentSpriteA->invisible = TRUE;
+    playerSprite->invisible = TRUE;
+
     opponentSpriteA->oam.affineMode = ST_OAM_AFFINE_DOUBLE;
     playerSprite->oam.affineMode = ST_OAM_AFFINE_DOUBLE;
 
@@ -2752,6 +2756,7 @@ static void SetTrainerPicSlideDirection(s16 spriteId, s16 dirId)
 
 static void IncrementTrainerPicState(s16 spriteId)
 {
+    gSprites[spriteId].invisible = FALSE;
     gSprites[spriteId].sState++;
 }
 
