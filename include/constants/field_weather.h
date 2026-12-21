@@ -13,10 +13,10 @@ enum ColorMapType
 
 #define MAX_RAIN_SPRITES             24
 #define NUM_CLOUD_SPRITES            3
-#define NUM_FOG_HORIZONTAL_SPRITES   20
-#define NUM_ASH_SPRITES              20
-#define NUM_FOG_DIAGONAL_SPRITES     20
-#define NUM_SANDSTORM_SPRITES        20
+#define NUM_FOG_HORIZONTAL_SPRITES   32 // máximo: 4 filas de hasta 8 columnas (5 si no hay pantalla ancha)
+#define NUM_ASH_SPRITES              32 // máximo: 4 filas de hasta 8 columnas (5 si no hay pantalla ancha)
+#define NUM_FOG_DIAGONAL_SPRITES     32 // máximo: 4 filas de hasta 8 columnas (5 si no hay pantalla ancha)
+#define NUM_SANDSTORM_SPRITES        32 // máximo: 4 filas de hasta 8 columnas (5 si no hay pantalla ancha)
 #define NUM_SWIRL_SANDSTORM_SPRITES  5
 #define NUM_SNOWFLAKE_SPRITES        16
 

@@ -11,8 +11,13 @@
 #include "rotating_gate.h"
 #include "sprite.h"
 #include "text.h"
+#include "widescreen.h"
 
 //EWRAM_DATA bool8 gUnusedBikeCameraAheadPanback = FALSE;   //  Old EWRAM variable that was never set to anything other than false
+
+// Primer y último metatile del mapa ancho, contados desde gSaveBlock1Ptr->pos.x
+#define WIDE_FIRST_METATILE (-8)
+#define WIDE_LAST_METATILE  (23)
 
 struct FieldCameraOffset
 {
@@ -21,6 +26,8 @@ struct FieldCameraOffset
     u8 xTileOffset;
     u8 yTileOffset;
     bool8 copyBGToVRAM;
+    u8 wideXTileOffset;   // como xTileOffset, pero en el mapa de 64 tiles de la pantalla ancha
+    u16 wideXPixelOffset; // como xPixelOffset, sin dar la vuelta a los 256 píxeles
 };
 
 static void RedrawMapSliceNorth(struct FieldCameraOffset *, const struct MapLayout *);
@@ -32,8 +39,15 @@ static void DrawWholeMapViewInternal(int, int, const struct MapLayout *);
 static void DrawMetatileAt(const struct MapLayout *, u16, int, int);
 static void DrawMetatile(s32, const u16 *, u16);
 static void CameraPanningCB_PanAhead(void);
+static void DrawWideMapView(void);
+static void DrawWideColumn(s32);
+static void DrawWideRow(s32);
+static void DrawWideMetatileAt(s32, s32);
+static s32 MapPosToWideTilemapOffset(s32, s32);
+static void DrawMetatileToMaps(s32, const u16 *, u16 *, u16 *, u16 *);
 
 static struct FieldCameraOffset sFieldCameraOffset;
+static u8 sWideRowsToRedraw;
 static s16 sHorizontalCameraPan;
 static s16 sVerticalCameraPan;
 static bool8 sBikeCameraPanFlag;
@@ -49,6 +63,8 @@ static void ResetCameraOffset(struct FieldCameraOffset *cameraOffset)
     cameraOffset->yTileOffset = 0;
     cameraOffset->xPixelOffset = 0;
     cameraOffset->yPixelOffset = 0;
+    cameraOffset->wideXTileOffset = 0;
+    cameraOffset->wideXPixelOffset = 0;
     cameraOffset->copyBGToVRAM = TRUE;
 }
 
@@ -56,6 +72,7 @@ static void AddCameraTileOffset(struct FieldCameraOffset *cameraOffset, u32 xOff
 {
     cameraOffset->xTileOffset += xOffset;
     cameraOffset->xTileOffset %= 32;
+    cameraOffset->wideXTileOffset = (cameraOffset->wideXTileOffset + xOffset) % WIDE_MAP_TILES;
     cameraOffset->yTileOffset += yOffset;
     cameraOffset->yTileOffset %= 32;
 }
@@ -63,6 +80,7 @@ static void AddCameraTileOffset(struct FieldCameraOffset *cameraOffset, u32 xOff
 static void AddCameraPixelOffset(struct FieldCameraOffset *cameraOffset, u32 xOffset, u32 yOffset)
 {
     cameraOffset->xPixelOffset += xOffset;
+    cameraOffset->wideXPixelOffset += xOffset;
     cameraOffset->yPixelOffset += yOffset;
 }
 
@@ -75,6 +93,8 @@ void FieldUpdateBgTilemapScroll(void)
 {
     u32 r4, r5;
     r5 = sFieldCameraOffset.xPixelOffset + sHorizontalCameraPan;
+    if (gWideExtra != 0)
+        r5 = sFieldCameraOffset.wideXPixelOffset + sHorizontalCameraPan;
     r4 = sVerticalCameraPan + sFieldCameraOffset.yPixelOffset + 8;
 
     SetGpuReg(REG_OFFSET_BG1HOFS, r5);
@@ -94,6 +114,8 @@ void GetCameraOffsetWithPan(s16 *x, s16 *y)
 void DrawWholeMapView(void)
 {
     DrawWholeMapViewInternal(gSaveBlock1Ptr->pos.x, gSaveBlock1Ptr->pos.y, gMapHeader.mapLayout);
+    UpdateWideExtra();
+    DrawWideMapView();
     sFieldCameraOffset.copyBGToVRAM = TRUE;
 }
 
@@ -132,6 +154,17 @@ static void RedrawMapSlicesForCameraUpdate(struct FieldCameraOffset *cameraOffse
         RedrawMapSliceNorth(cameraOffset, mapLayout);
     if (y < 0)
         RedrawMapSliceSouth(cameraOffset, mapLayout);
+    if (gWideExtra != 0)
+    {
+        if (x > 0)
+            DrawWideColumn(WIDE_LAST_METATILE);
+        if (x < 0)
+            DrawWideColumn(WIDE_FIRST_METATILE);
+        if (y > 0)
+            DrawWideRow(14);
+        if (y < 0)
+            DrawWideRow(0);
+    }
     cameraOffset->copyBGToVRAM = TRUE;
 }
 
@@ -210,6 +243,7 @@ void CurrentMapDrawMetatileAt(int x, int y)
         DrawMetatileAt(gMapHeader.mapLayout, offset, x, y);
         sFieldCameraOffset.copyBGToVRAM = TRUE;
     }
+    DrawWideMetatileAt(x, y);
 }
 
 void DrawDoorMetatileAt(int x, int y, u16 *tiles)
@@ -221,6 +255,9 @@ void DrawDoorMetatileAt(int x, int y, u16 *tiles)
         DrawMetatile(METATILE_LAYER_TYPE_COVERED, tiles, offset);
         sFieldCameraOffset.copyBGToVRAM = TRUE;
     }
+    offset = MapPosToWideTilemapOffset(x, y);
+    if (offset >= 0)
+        DrawMetatileToMaps(METATILE_LAYER_TYPE_COVERED, tiles, &gWideTilemaps[0][offset], &gWideTilemaps[1][offset], &gWideTilemaps[2][offset]);
 }
 
 static void DrawMetatileAt(const struct MapLayout *mapLayout, u16 offset, int x, int y)
@@ -242,71 +279,174 @@ static void DrawMetatileAt(const struct MapLayout *mapLayout, u16 offset, int x,
     DrawMetatile(MapGridGetMetatileLayerTypeAt(x, y), metatiles + metatileId * NUM_TILES_PER_METATILE, offset);
 }
 
-static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)
+static void DrawMetatileToMaps(s32 metatileLayerType, const u16 *tiles, u16 *bg1, u16 *bg2, u16 *bg3)
 {
     switch (metatileLayerType)
     {
     case METATILE_LAYER_TYPE_SPLIT:
         // Draw metatile's bottom layer to the bottom background layer.
-        gOverworldTilemapBuffer_Bg3[offset] = tiles[0];
-        gOverworldTilemapBuffer_Bg3[offset + 1] = tiles[1];
-        gOverworldTilemapBuffer_Bg3[offset + 0x20] = tiles[2];
-        gOverworldTilemapBuffer_Bg3[offset + 0x21] = tiles[3];
+        bg3[0] = tiles[0];
+        bg3[1] = tiles[1];
+        bg3[0x20] = tiles[2];
+        bg3[0x21] = tiles[3];
 
         // Draw transparent tiles to the middle background layer.
-        gOverworldTilemapBuffer_Bg2[offset] = 0;
-        gOverworldTilemapBuffer_Bg2[offset + 1] = 0;
-        gOverworldTilemapBuffer_Bg2[offset + 0x20] = 0;
-        gOverworldTilemapBuffer_Bg2[offset + 0x21] = 0;
+        bg2[0] = 0;
+        bg2[1] = 0;
+        bg2[0x20] = 0;
+        bg2[0x21] = 0;
 
         // Draw metatile's top layer to the top background layer.
-        gOverworldTilemapBuffer_Bg1[offset] = tiles[4];
-        gOverworldTilemapBuffer_Bg1[offset + 1] = tiles[5];
-        gOverworldTilemapBuffer_Bg1[offset + 0x20] = tiles[6];
-        gOverworldTilemapBuffer_Bg1[offset + 0x21] = tiles[7];
+        bg1[0] = tiles[4];
+        bg1[1] = tiles[5];
+        bg1[0x20] = tiles[6];
+        bg1[0x21] = tiles[7];
         break;
     case METATILE_LAYER_TYPE_COVERED:
         // Draw metatile's bottom layer to the bottom background layer.
-        gOverworldTilemapBuffer_Bg3[offset] = tiles[0];
-        gOverworldTilemapBuffer_Bg3[offset + 1] = tiles[1];
-        gOverworldTilemapBuffer_Bg3[offset + 0x20] = tiles[2];
-        gOverworldTilemapBuffer_Bg3[offset + 0x21] = tiles[3];
+        bg3[0] = tiles[0];
+        bg3[1] = tiles[1];
+        bg3[0x20] = tiles[2];
+        bg3[0x21] = tiles[3];
 
         // Draw metatile's top layer to the middle background layer.
-        gOverworldTilemapBuffer_Bg2[offset] = tiles[4];
-        gOverworldTilemapBuffer_Bg2[offset + 1] = tiles[5];
-        gOverworldTilemapBuffer_Bg2[offset + 0x20] = tiles[6];
-        gOverworldTilemapBuffer_Bg2[offset + 0x21] = tiles[7];
+        bg2[0] = tiles[4];
+        bg2[1] = tiles[5];
+        bg2[0x20] = tiles[6];
+        bg2[0x21] = tiles[7];
 
         // Draw transparent tiles to the top background layer.
-        gOverworldTilemapBuffer_Bg1[offset] = 0;
-        gOverworldTilemapBuffer_Bg1[offset + 1] = 0;
-        gOverworldTilemapBuffer_Bg1[offset + 0x20] = 0;
-        gOverworldTilemapBuffer_Bg1[offset + 0x21] = 0;
+        bg1[0] = 0;
+        bg1[1] = 0;
+        bg1[0x20] = 0;
+        bg1[0x21] = 0;
         break;
     case METATILE_LAYER_TYPE_NORMAL:
         // Draw garbage to the bottom background layer.
-        gOverworldTilemapBuffer_Bg3[offset] = 0x3014;
-        gOverworldTilemapBuffer_Bg3[offset + 1] = 0x3014;
-        gOverworldTilemapBuffer_Bg3[offset + 0x20] = 0x3014;
-        gOverworldTilemapBuffer_Bg3[offset + 0x21] = 0x3014;
+        bg3[0] = 0x3014;
+        bg3[1] = 0x3014;
+        bg3[0x20] = 0x3014;
+        bg3[0x21] = 0x3014;
 
         // Draw metatile's bottom layer to the middle background layer.
-        gOverworldTilemapBuffer_Bg2[offset] = tiles[0];
-        gOverworldTilemapBuffer_Bg2[offset + 1] = tiles[1];
-        gOverworldTilemapBuffer_Bg2[offset + 0x20] = tiles[2];
-        gOverworldTilemapBuffer_Bg2[offset + 0x21] = tiles[3];
+        bg2[0] = tiles[0];
+        bg2[1] = tiles[1];
+        bg2[0x20] = tiles[2];
+        bg2[0x21] = tiles[3];
 
         // Draw metatile's top layer to the top background layer, which covers object event sprites.
-        gOverworldTilemapBuffer_Bg1[offset] = tiles[4];
-        gOverworldTilemapBuffer_Bg1[offset + 1] = tiles[5];
-        gOverworldTilemapBuffer_Bg1[offset + 0x20] = tiles[6];
-        gOverworldTilemapBuffer_Bg1[offset + 0x21] = tiles[7];
+        bg1[0] = tiles[4];
+        bg1[1] = tiles[5];
+        bg1[0x20] = tiles[6];
+        bg1[0x21] = tiles[7];
         break;
     }
+}
+
+static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)
+{
+    DrawMetatileToMaps(metatileLayerType, tiles, &gOverworldTilemapBuffer_Bg1[offset], &gOverworldTilemapBuffer_Bg2[offset], &gOverworldTilemapBuffer_Bg3[offset]);
     ScheduleBgCopyTilemapToVram(1);
     ScheduleBgCopyTilemapToVram(2);
     ScheduleBgCopyTilemapToVram(3);
+}
+
+// Pantalla ancha: el mapa se dibuja también en gWideTilemaps, 32 metatiles de ancho
+// (8 a la izquierda de los 15 de siempre y 9 a la derecha), que FullDex lee de la RAM.
+static s32 MapPosToWideTilemapOffset(s32 x, s32 y)
+{
+    if (gWideExtra == 0)
+        return -1;
+    x -= gSaveBlock1Ptr->pos.x;
+    y -= gSaveBlock1Ptr->pos.y;
+    if (x < WIDE_FIRST_METATILE || x > WIDE_LAST_METATILE || y < 0 || y >= 16)
+        return -1;
+    x = (sFieldCameraOffset.wideXTileOffset + x * 2) & (WIDE_MAP_TILES - 1);
+    y = (sFieldCameraOffset.yTileOffset + y * 2) & 31;
+    // Dos bloques de 32x32, uno después del otro, como en la VRAM
+    return (x & 32) * 32 + y * 32 + (x & 31);
+}
+
+static void DrawWideMetatileAt(s32 x, s32 y)
+{
+    const struct MapLayout *mapLayout = gMapHeader.mapLayout;
+    s32 offset = MapPosToWideTilemapOffset(x, y);
+    const u16 *metatiles;
+    u32 metatileId, layerType;
+
+    if (offset < 0)
+        return;
+    metatileId = MapGridGetMetatileIdAtWide(x, y);
+    if (metatileId > NUM_METATILES_TOTAL)
+        metatileId = 0;
+    layerType = GetAttributeByMetatileIdAndMapLayout(metatileId, METATILE_ATTRIBUTE_LAYER_TYPE, mapLayout->isFrlg);
+    if (metatileId < GetNumMetatilesInPrimary(mapLayout))
+    {
+        metatiles = mapLayout->primaryTileset->metatiles;
+    }
+    else
+    {
+        metatiles = mapLayout->secondaryTileset->metatiles;
+        metatileId -= GetNumMetatilesInPrimary(mapLayout);
+    }
+    DrawMetatileToMaps(layerType, metatiles + metatileId * NUM_TILES_PER_METATILE, &gWideTilemaps[0][offset], &gWideTilemaps[1][offset], &gWideTilemaps[2][offset]);
+}
+
+static void DrawWideColumn(s32 column)
+{
+    s32 i;
+
+    for (i = 0; i < 16; i++)
+        DrawWideMetatileAt(gSaveBlock1Ptr->pos.x + column, gSaveBlock1Ptr->pos.y + i);
+}
+
+static void DrawWideRow(s32 row)
+{
+    s32 i;
+
+    for (i = WIDE_FIRST_METATILE; i <= WIDE_LAST_METATILE; i++)
+        DrawWideMetatileAt(gSaveBlock1Ptr->pos.x + i, gSaveBlock1Ptr->pos.y + row);
+}
+
+static void DrawWideMapView(void)
+{
+    s32 i;
+
+    if (gWideExtra == 0)
+        return;
+    for (i = 0; i < 16; i++)
+        DrawWideRow(i);
+    sWideRowsToRedraw = 0;
+}
+
+// Rehace los lados de a dos filas por cuadro, para no trabar el juego.
+// Las filas se cuentan dentro del mapa en RAM, así no importa si la cámara se mueve mientras tanto.
+static void RedrawWideSides(void)
+{
+    s32 i, x, y;
+
+    for (i = 0; i < 2 && sWideRowsToRedraw != 0; i++)
+    {
+        sWideRowsToRedraw--;
+        y = gSaveBlock1Ptr->pos.y + ((sWideRowsToRedraw - sFieldCameraOffset.yTileOffset / 2) & 15);
+        for (x = WIDE_FIRST_METATILE; x <= WIDE_LAST_METATILE; x++)
+        {
+            if (x < 0 || x > 14)
+                DrawWideMetatileAt(gSaveBlock1Ptr->pos.x + x, y);
+        }
+    }
+}
+
+// Si el ancho cambia durante el juego (se giró el teléfono, se eligió otra proporción),
+// se rehace el mapa y aparecen los personajes que ahora entran en pantalla.
+void UpdateWideFieldView(void)
+{
+    if (UpdateWideExtra())
+    {
+        DrawWideMapView();
+        TrySpawnObjectEvents(0, 0);
+    }
+    RedrawWideSides();
 }
 
 static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *cameraOffset, s32 x, s32 y)
@@ -482,6 +622,9 @@ void CameraUpdate(void)
         AddCameraTileOffset(&sFieldCameraOffset, deltaX * 2, deltaY * 2);
         RedrawMapSlicesForCameraUpdate(&sFieldCameraOffset, deltaX * 2, deltaY * 2);
         TryDespawnOWEsCrossingMapConnection();
+        // Se cruzó a otro mapa: hay que rehacer los lados, que pueden necesitar otros gráficos
+        if (gCamera.active)
+            sWideRowsToRedraw = 16;
     }
 
     AddCameraPixelOffset(&sFieldCameraOffset, movementSpeedX, movementSpeedY);

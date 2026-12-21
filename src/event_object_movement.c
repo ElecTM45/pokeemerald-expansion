@@ -42,6 +42,7 @@
 #include "util.h"
 #include "wild_encounter.h"
 #include "wild_encounter_ow.h"
+#include "widescreen.h"
 #include "constants/event_object_movement.h"
 #include "constants/abilities.h"
 #include "constants/battle.h"
@@ -2741,8 +2742,8 @@ void GetFollowerAction(struct ScriptContext *ctx) // Essentially a big switch fo
 // Sprite callback for light sprites
 void UpdateLightSprite(struct Sprite *sprite)
 {
-    s16 left =   gSaveBlock1Ptr->pos.x - 2;
-    s16 right =  gSaveBlock1Ptr->pos.x + 17;
+    s16 left =   gSaveBlock1Ptr->pos.x - 2 - GetWideMetatiles();
+    s16 right =  gSaveBlock1Ptr->pos.x + 17 + GetWideMetatiles();
     s16 top =    gSaveBlock1Ptr->pos.y;
     s16 bottom = gSaveBlock1Ptr->pos.y + 15;
     s16 x = sprite->sLightXPos;
@@ -2849,8 +2850,8 @@ void TrySpawnLightSprites(s16 camX, s16 camY)
 {
     u32 i;
     u8 objectCount;
-    s16 left = gSaveBlock1Ptr->pos.x - 2;
-    s16 right = gSaveBlock1Ptr->pos.x + MAP_OFFSET_W + 2;
+    s16 left = gSaveBlock1Ptr->pos.x - 2 - GetWideMetatiles();
+    s16 right = gSaveBlock1Ptr->pos.x + MAP_OFFSET_W + 2 + GetWideMetatiles();
     s16 top = gSaveBlock1Ptr->pos.y;
     s16 bottom = gSaveBlock1Ptr->pos.y + MAP_OFFSET_H + 2;
     if (gMapHeader.events == NULL)
@@ -2883,8 +2884,8 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 
     if (gMapHeader.events != NULL)
     {
-        s16 left = gSaveBlock1Ptr->pos.x - 2;
-        s16 right = gSaveBlock1Ptr->pos.x + MAP_OFFSET_W + 2;
+        s16 left = gSaveBlock1Ptr->pos.x - 2 - GetWideMetatiles();
+        s16 right = gSaveBlock1Ptr->pos.x + MAP_OFFSET_W + 2 + GetWideMetatiles();
         s16 top = gSaveBlock1Ptr->pos.y;
         s16 bottom = gSaveBlock1Ptr->pos.y + MAP_OFFSET_H + 2;
 
@@ -2946,8 +2947,8 @@ void RemoveObjectEventsOutsideView(void)
 
 static void RemoveObjectEventIfOutsideView(struct ObjectEvent *objectEvent)
 {
-    s16 left =   gSaveBlock1Ptr->pos.x - 2;
-    s16 right =  gSaveBlock1Ptr->pos.x + 17;
+    s16 left =   gSaveBlock1Ptr->pos.x - 2 - GetWideMetatiles();
+    s16 right =  gSaveBlock1Ptr->pos.x + 17 + GetWideMetatiles();
     s16 top =    gSaveBlock1Ptr->pos.y;
     s16 bottom = gSaveBlock1Ptr->pos.y + 16;
 
@@ -9583,7 +9584,7 @@ static void UpdateObjectEventOffscreen(struct ObjectEvent *objectEvent, struct S
     if (objectEvent->graphicsId == OBJ_EVENT_GFX_SS_ANNE)
         minX = -32;
 
-    if (x >= DISPLAY_WIDTH + 16 || x2 < minX)
+    if (x >= DISPLAY_WIDTH + 16 + gWideExtra || x2 < minX - gWideExtra)
         objectEvent->offScreen = TRUE;
 
     if (y >= DISPLAY_HEIGHT + 16 || y2 < -16)
@@ -10953,7 +10954,7 @@ void UpdateObjectEventSpriteInvisibility(struct Sprite *sprite, bool8 invisible)
     x2 = x - (sprite->centerToCornerVecX >> 1);
     y2 = y - (sprite->centerToCornerVecY >> 1);
 
-    if ((s16)x >= DISPLAY_WIDTH + 16 || x2 < -16)
+    if ((s16)x >= DISPLAY_WIDTH + 16 + gWideExtra || x2 < -16 - gWideExtra)
         sprite->invisible = TRUE;
     if ((s16)y >= DISPLAY_HEIGHT + 16 || y2 < -16)
         sprite->invisible = TRUE;

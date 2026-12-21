@@ -75,6 +75,7 @@
 #include "wild_encounter_ow.h"
 #include "vs_seeker.h"
 #include "frontier_util.h"
+#include "widescreen.h"
 #include "constants/abilities.h"
 #include "constants/event_object_movement.h"
 #include "constants/event_objects.h"
@@ -1855,6 +1856,7 @@ static void OverworldBasic(void)
     RunTasks();
     AnimateSprites();
     CameraUpdate();
+    UpdateWideFieldView();
     UpdateCameraPanning();
     BuildOamBuffer();
     UpdatePaletteFade();
@@ -2203,6 +2205,7 @@ static void VBlankCB_Field(void)
     FieldUpdateBgTilemapScroll();
     TransferPlttBuffer();
     TransferTilesetAnimsBuffer();
+    WideVBlank_Field();
 }
 
 static void InitCurrentFlashLevelScanlineEffect(void)

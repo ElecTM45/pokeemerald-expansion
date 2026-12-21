@@ -16,6 +16,26 @@
 #include "trig.h"
 #include "gpu_regs.h"
 #include "palette.h"
+#include "widescreen.h"
+
+// Las capas de niebla, ceniza y arena repiten un mismo sprite de 64x64.
+static u32 GetSheetColumns(void)
+{
+    return min(GetWideSheetColumns(), 8);
+}
+
+// Pantalla ancha: ubica una columna de esas capas. FALSE si no hay que hacer nada especial.
+static bool32 SetWideSheetSpriteX(struct Sprite *sprite, u32 baseX, s32 column)
+{
+    if (gWideExtra == 0)
+    {
+        sprite->invisible = (column >= 5);
+        return FALSE;
+    }
+    sprite->invisible = FALSE;
+    sprite->x = (baseX & 63) + column * 64 - 64 - gWideExtra + 32;
+    return TRUE;
+}
 
 EWRAM_DATA static u8 sCurrentAbnormalWeather = 0;
 
@@ -577,6 +597,8 @@ static void StartRainSpriteFall(struct Sprite *sprite)
 
     sprite->tPosX = tileX;
     sprite->tPosX <<= 7; // This is tileX * 8, using a fixed-point value with 4 decimal places
+    if (gWideExtra != 0) // las mismas gotas, repartidas en todo el ancho
+        sprite->tPosX = (tileX * (DISPLAY_WIDTH + 2 * gWideExtra) / 30 - gWideExtra) * 16;
 
     sprite->tPosY = tileY;
     sprite->tPosY <<= 7; // This is tileX * 8, using a fixed-point value with 4 decimal places
@@ -602,7 +624,7 @@ static void UpdateRainSprite(struct Sprite *sprite)
         sprite->y = sprite->tPosY >> 4;
 
         if (sprite->tActive
-         && (sprite->x >= -8 && sprite->x <= DISPLAY_WIDTH + 8)
+         && (sprite->x >= -8 - gWideExtra && sprite->x <= DISPLAY_WIDTH + 8 + gWideExtra)
          && sprite->y >= -16 && sprite->y <= DISPLAY_HEIGHT + 16)
             sprite->invisible = FALSE;
         else
@@ -931,6 +953,8 @@ static void InitSnowflakeSpriteMovement(struct Sprite *sprite)
     u16 rand;
     u16 x = ((sprite->tSnowflakeId * 5) & 7) * 30 + (Random() % 30);
 
+    if (gWideExtra != 0)
+        x = x * (DISPLAY_WIDTH + 2 * gWideExtra) / DISPLAY_WIDTH - gWideExtra;
     sprite->y = -3 - (gSpriteCoordOffsetY + sprite->centerToCornerVecY);
     sprite->x = x - (gSpriteCoordOffsetX + sprite->centerToCornerVecX);
     sprite->tPosY = sprite->y * 128;
@@ -966,6 +990,16 @@ static void UpdateSnowflakeSprite(struct Sprite *sprite)
     sprite->tWaveIndex += sprite->tWaveDelta;
     sprite->tWaveIndex &= 0xFF;
     sprite->x2 = gSineTable[sprite->tWaveIndex] / 64;
+
+    if (gWideExtra != 0)
+    {
+        x = sprite->x + sprite->centerToCornerVecX + gSpriteCoordOffsetX;
+        if (x < -3 - gWideExtra)
+            sprite->x += DISPLAY_WIDTH + 5 + 2 * gWideExtra;
+        else if (x > 242 + gWideExtra)
+            sprite->x -= DISPLAY_WIDTH + 5 + 2 * gWideExtra;
+        return;
+    }
 
     x = (sprite->x + sprite->centerToCornerVecX + gSpriteCoordOffsetX) & 0x1FF;
     if (x & 0x100)
@@ -1460,6 +1494,8 @@ bool8 FogHorizontal_Finish(void)
 static void FogHorizontalSpriteCallback(struct Sprite *sprite)
 {
     sprite->y2 = (u8)gSpriteCoordOffsetY;
+    if (SetWideSheetSpriteX(sprite, gWeatherPtr->fogHScrollPosX, sprite->tSpriteColumn))
+        return;
     sprite->x = gWeatherPtr->fogHScrollPosX + 32 + sprite->tSpriteColumn * 64;
     if (sprite->x >= DISPLAY_WIDTH + 32)
     {
@@ -1470,6 +1506,7 @@ static void FogHorizontalSpriteCallback(struct Sprite *sprite)
 
 static void CreateFogHorizontalSprites(void)
 {
+    u32 columns = GetSheetColumns();
     u16 i;
     u8 spriteId;
     struct Sprite *sprite;
@@ -1484,13 +1521,18 @@ static void CreateFogHorizontalSprites(void)
         LoadSpriteSheet(&fogHorizontalSpriteSheet);
         for (i = 0; i < NUM_FOG_HORIZONTAL_SPRITES; i++)
         {
+            if (i >= columns * 4)
+            {
+                gWeatherPtr->sprites.s2.fogHSprites[i] = NULL;
+                continue;
+            }
             spriteId = CreateSpriteAtEndUnchecked(&sFogHorizontalSpriteTemplate, 0, 0, 0xFF);
             if (spriteId != MAX_SPRITES)
             {
                 sprite = &gSprites[spriteId];
-                sprite->tSpriteColumn = i % 5;
-                sprite->x = (i % 5) * 64 + 32;
-                sprite->y = (i / 5) * 64 + 32;
+                sprite->tSpriteColumn = i % columns;
+                sprite->x = (i % columns) * 64 + 32;
+                sprite->y = (i / columns) * 64 + 32;
                 gWeatherPtr->sprites.s2.fogHSprites[i] = sprite;
             }
             else
@@ -1663,6 +1705,7 @@ static const struct SpriteTemplate sAshSpriteTemplate =
 
 static void CreateAshSprites(void)
 {
+    u32 columns = GetSheetColumns();
     u8 i;
     u8 spriteId;
     struct Sprite *sprite;
@@ -1671,13 +1714,18 @@ static void CreateAshSprites(void)
     {
         for (i = 0; i < NUM_ASH_SPRITES; i++)
         {
+            if (i >= columns * 4)
+            {
+                gWeatherPtr->sprites.s2.ashSprites[i] = NULL;
+                continue;
+            }
             spriteId = CreateSpriteAtEndUnchecked(&sAshSpriteTemplate, 0, 0, 0x4E);
             if (spriteId != MAX_SPRITES)
             {
                 sprite = &gSprites[spriteId];
                 sprite->tCounterY = 0;
-                sprite->tSpriteColumn = (u8)(i % 5);
-                sprite->tSpriteRow = (u8)(i / 5);
+                sprite->tSpriteColumn = (u8)(i % columns);
+                sprite->tSpriteRow = (u8)(i / columns);
                 sprite->tOffsetY = sprite->tSpriteRow * 64 + 32;
                 gWeatherPtr->sprites.s2.ashSprites[i] = sprite;
             }
@@ -1717,6 +1765,8 @@ static void UpdateAshSprite(struct Sprite *sprite)
     }
 
     sprite->y = gSpriteCoordOffsetY + sprite->tOffsetY;
+    if (SetWideSheetSpriteX(sprite, gSpriteCoordOffsetX, sprite->tSpriteColumn))
+        return;
     sprite->x = gWeatherPtr->ashBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
     if (sprite->x >= DISPLAY_WIDTH + 32)
     {
@@ -1877,6 +1927,7 @@ static const struct SpriteTemplate sFogDiagonalSpriteTemplate =
 
 static void CreateFogDiagonalSprites(void)
 {
+    u32 columns = GetSheetColumns();
     u16 i;
     struct SpriteSheet fogDiagonalSpriteSheet;
     u8 spriteId;
@@ -1888,12 +1939,17 @@ static void CreateFogDiagonalSprites(void)
         LoadSpriteSheet(&fogDiagonalSpriteSheet);
         for (i = 0; i < NUM_FOG_DIAGONAL_SPRITES; i++)
         {
-            spriteId = CreateSpriteAtEndUnchecked(&sFogDiagonalSpriteTemplate, 0, (i / 5) * 64, 0xFF);
+            if (i >= columns * 4)
+            {
+                gWeatherPtr->sprites.s2.fogDSprites[i] = NULL;
+                continue;
+            }
+            spriteId = CreateSpriteAtEndUnchecked(&sFogDiagonalSpriteTemplate, 0, (i / columns) * 64, 0xFF);
             if (spriteId != MAX_SPRITES)
             {
                 sprite = &gSprites[spriteId];
-                sprite->tSpriteColumn = i % 5;
-                sprite->tSpriteRow = i / 5;
+                sprite->tSpriteColumn = i % columns;
+                sprite->tSpriteRow = i / columns;
                 gWeatherPtr->sprites.s2.fogDSprites[i] = sprite;
             }
             else
@@ -1926,6 +1982,8 @@ static void DestroyFogDiagonalSprites(void)
 static void UpdateFogDiagonalSprite(struct Sprite *sprite)
 {
     sprite->y2 = gWeatherPtr->fogDPosY;
+    if (SetWideSheetSpriteX(sprite, gWeatherPtr->fogDBaseSpritesX, sprite->tSpriteColumn))
+        return;
     sprite->x = gWeatherPtr->fogDBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
     if (sprite->x >= DISPLAY_WIDTH + 32)
     {
@@ -2141,6 +2199,7 @@ static const struct SpriteSheet sSandstormSpriteSheet =
 
 static void CreateSandstormSprites(void)
 {
+    u32 columns = GetSheetColumns();
     u16 i;
     u8 spriteId;
 
@@ -2150,12 +2209,17 @@ static void CreateSandstormSprites(void)
         LoadCustomWeatherSpritePalette(gSandstormWeatherPalette);
         for (i = 0; i < NUM_SANDSTORM_SPRITES; i++)
         {
-            spriteId = CreateSpriteAtEndUnchecked(&sSandstormSpriteTemplate, 0, (i / 5) * 64, 1);
+            if (i >= columns * 4)
+            {
+                gWeatherPtr->sprites.s2.sandstormSprites1[i] = NULL;
+                continue;
+            }
+            spriteId = CreateSpriteAtEndUnchecked(&sSandstormSpriteTemplate, 0, (i / columns) * 64, 1);
             if (spriteId != MAX_SPRITES)
             {
                 gWeatherPtr->sprites.s2.sandstormSprites1[i] = &gSprites[spriteId];
-                gWeatherPtr->sprites.s2.sandstormSprites1[i]->tSpriteColumn = i % 5;
-                gWeatherPtr->sprites.s2.sandstormSprites1[i]->tSpriteRow = i / 5;
+                gWeatherPtr->sprites.s2.sandstormSprites1[i]->tSpriteColumn = i % columns;
+                gWeatherPtr->sprites.s2.sandstormSprites1[i]->tSpriteRow = i / columns;
             }
             else
             {
@@ -2205,6 +2269,8 @@ static void CreateSwirlSandstormSprites(void)
 static void UpdateSandstormSprite(struct Sprite *sprite)
 {
     sprite->y2 = gWeatherPtr->sandstormPosY;
+    if (SetWideSheetSpriteX(sprite, gWeatherPtr->sandstormBaseSpritesX, sprite->tSpriteColumn))
+        return;
     sprite->x = gWeatherPtr->sandstormBaseSpritesX + 32 + sprite->tSpriteColumn * 64;
     if (sprite->x >= DISPLAY_WIDTH + 32)
     {

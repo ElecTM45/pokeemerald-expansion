@@ -33,6 +33,7 @@ u32 GetNumTilesInPrimary(struct MapLayout const *mapLayout);
 u32 GetNumMetatilesInPrimary(struct MapLayout const *mapLayout);
 u32 GetNumPalsInPrimary(struct MapLayout const *mapLayout);
 u32 MapGridGetMetatileIdAt(s32 x, s32 y);
+u32 MapGridGetMetatileIdAtWide(s32 x, s32 y);
 u32 MapGridGetMetatileBehaviorAt(s32 x, s32 y);
 void MapGridSetMetatileIdAt(s32 x, s32 y, u16 metatile);
 void MapGridSetMetatileEntryAt(s32 x, s32 y, u16 metatile);

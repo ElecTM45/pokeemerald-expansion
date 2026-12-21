@@ -19,6 +19,7 @@
 #include "constants/metatile_behaviors.h"
 #include "constants/metatile_behaviors_frlg.h"
 #include "wild_encounter.h"
+#include "widescreen.h"
 
 struct ConnectionFlags
 {
@@ -430,6 +431,60 @@ u32 MapGridGetMetatileIdAt(s32 x, s32 y)
         return GetBorderBlockAt(x, y) & MAPGRID_METATILE_ID_MASK;
 
     return UNPACK_METATILE(block);
+}
+
+// Como MapGridGetMetatileIdAt, pero más allá de los 7 metatiles de margen del mapa
+// lee directamente el mapa vecino. Solo para dibujar los lados de la pantalla ancha.
+u32 MapGridGetMetatileIdAtWide(s32 x, s32 y)
+{
+    s32 i, count;
+    const struct MapLayout *layout = gMapHeader.mapLayout;
+    const struct MapConnection *connection;
+
+    if (AreCoordsWithinMapGridBounds(x, y) || gMapHeader.connections == NULL)
+        return MapGridGetMetatileIdAt(x, y);
+
+    x -= MAP_OFFSET;
+    y -= MAP_OFFSET;
+    count = gMapHeader.connections->count;
+    connection = gMapHeader.connections->connections;
+    for (i = 0; i < count; i++, connection++)
+    {
+        const struct MapLayout *cLayout;
+        s32 cx, cy;
+
+        switch (connection->direction)
+        {
+        case CONNECTION_SOUTH:
+        case CONNECTION_NORTH:
+        case CONNECTION_WEST:
+        case CONNECTION_EAST:
+            break;
+        default:
+            continue;
+        }
+        cLayout = GetMapHeaderFromConnection(connection)->mapLayout;
+        cx = x - connection->offset;
+        cy = y - connection->offset;
+        if (connection->direction == CONNECTION_SOUTH)
+            cy = y - layout->height;
+        else if (connection->direction == CONNECTION_NORTH)
+            cy = y + cLayout->height;
+        else if (connection->direction == CONNECTION_WEST)
+            cx = x + cLayout->width;
+        else
+            cx = x - layout->width;
+
+        if (cx >= 0 && cx < cLayout->width && cy >= 0 && cy < cLayout->height)
+        {
+            u32 metatileId = UNPACK_METATILE(cLayout->map[cx + cy * cLayout->width]);
+            // Si el vecino usa otro tileset secundario, sus gráficos no están cargados: va el borde.
+            if (cLayout->secondaryTileset != layout->secondaryTileset && metatileId >= GetNumMetatilesInPrimary(layout))
+                break;
+            return metatileId;
+        }
+    }
+    return MapGridGetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET);
 }
 
 u32 MapGridGetMetatileAttributeAt(s16 x, s16 y, u8 attributeType)
