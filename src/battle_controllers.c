@@ -2459,6 +2459,7 @@ static void TrySetTrainerFrontSubsprites(struct Sprite *sprite, enum TrainerPicI
         return;
     SetSubspriteTables(sprite, subspriteTables);
     sprite->subspriteMode = SUBSPRITES_IGNORE_PRIORITY;
+    WideSetScaledSprite(sprite - gSprites);
 }
 
 void BtlController_HandleDrawTrainerPic(enum BattlerId battler, enum TrainerPicID trainerPicId, bool32 isFrontPic, s16 xPos, s16 yPos, s32 subpriority)

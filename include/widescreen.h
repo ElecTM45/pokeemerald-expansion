@@ -14,6 +14,15 @@
 #define REG_WIDEMAP     (*(vu16 *)(REG_BASE + 0x58)) // 0xB500 | fondos cuyo mapa ancho está en RAM
 #define REG_WIDEMAPBASE (*(vu16 *)(REG_BASE + 0x5A)) // dónde está ese mapa, en unidades de 16 bytes
 
+// Sprites grandes que FullDex muestra más chicos sin sacarles ni un píxel: los dibuja a la
+// resolución de la pantalla del teléfono. En otros emuladores se ven a su tamaño de siempre.
+#define REG_WIDESCALE      (*(vu16 *)(REG_BASE + 0x4E)) // 0xB600 | numerador << 4 | denominador
+#define REG_WIDESCALETILES (*(vu16 *)(REG_BASE + 0x5C)) // 0x8000 | (tiles / 4) << 10 | primer tile
+
+// Tamaño de los entrenadores de 80x80: 6/7 = 69 píxeles (los comunes miden 64)
+#define WIDE_TRAINER_SCALE_NUM 6
+#define WIDE_TRAINER_SCALE_DEN 7
+
 #define WIDE_BG1        (1 << 1)
 #define WIDE_BG2        (1 << 2)
 #define WIDE_BG3        (1 << 3)
@@ -29,6 +38,7 @@ extern const char gWideSignature[];
 bool32 UpdateWideExtra(void);
 void WideVBlank_Field(void);
 void WideVBlank_Battle(void);
+void WideSetScaledSprite(u32 spriteId);
 
 // Metatiles (16 px) de más que se ven a cada lado
 static inline s32 GetWideMetatiles(void)

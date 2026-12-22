@@ -1,8 +1,11 @@
 #include "global.h"
+#include "sprite.h"
 #include "widescreen.h"
 
 EWRAM_DATA u8 gWideExtra = 0;
 EWRAM_DATA ALIGNED(16) u16 gWideTilemaps[3][0x800] = {0};
+
+static EWRAM_DATA u8 sScaledSpriteId = 0;
 
 // FullDex busca este texto en la ROM para saber que el juego ya trae su propia pantalla ancha.
 const char gWideSignature[] = "FULLDEX-WIDE-BUILTIN-1";
@@ -40,8 +43,26 @@ void WideVBlank_Field(void)
     REG_WIDECNT = 0xA500 | WIDE_BG1 | WIDE_BG2 | WIDE_BG3 | WIDE_OBJ;
 }
 
+// El sprite (de 80x80, armado con subsprites) que FullDex muestra más chico en combate
+void WideSetScaledSprite(u32 spriteId)
+{
+    sScaledSpriteId = spriteId;
+}
+
+static void UpdateScaledSprite(void)
+{
+    const struct Sprite *sprite = &gSprites[sScaledSpriteId];
+
+    if (!sprite->inUse || sprite->subspriteTables == NULL || sprite->images == NULL
+     || sprite->images->size != 80 * 80 / 2)
+        return;
+    REG_WIDESCALETILES = 0x8000 | ((80 * 80 / 64) / 4) << 10 | sprite->oam.tileNum;
+    REG_WIDESCALE = 0xB600 | WIDE_TRAINER_SCALE_NUM << 4 | WIDE_TRAINER_SCALE_DEN;
+}
+
 void WideVBlank_Battle(void)
 {
+    UpdateScaledSprite();
     if (ReadWideExtra() == 0)
         return;
     REG_WIDECNT = 0xA500 | WIDE_BG1 | WIDE_BG2 | WIDE_BG3 | WIDE_OBJ | WIDE_TEXTBOX;
