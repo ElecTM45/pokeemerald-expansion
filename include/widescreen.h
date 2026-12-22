@@ -19,9 +19,9 @@
 #define REG_WIDESCALE      (*(vu16 *)(REG_BASE + 0x4E)) // 0xB600 | numerador << 4 | denominador
 #define REG_WIDESCALETILES (*(vu16 *)(REG_BASE + 0x5C)) // 0x8000 | (tiles / 4) << 10 | primer tile
 
-// Tamaño de los entrenadores de 80x80: 6/7 = 69 píxeles (los comunes miden 64)
-#define WIDE_TRAINER_SCALE_NUM 6
-#define WIDE_TRAINER_SCALE_DEN 7
+// Tamaño de los entrenadores de 80x80: 4/5 = 64 píxeles, como los comunes, y en su mismo lugar
+#define WIDE_TRAINER_SCALE_NUM 4
+#define WIDE_TRAINER_SCALE_DEN 5
 
 #define WIDE_BG1        (1 << 1)
 #define WIDE_BG2        (1 << 2)

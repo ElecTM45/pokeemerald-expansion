@@ -2,14 +2,15 @@
 // La hoja la genera tools/cynthia_anim/big_trainer_sheet.py, que ordena los tiles como acá.
 #define TRAINER_BIG_PIC_SIZE (80 * 80 / 2)
 
+// (4 píxeles a la izquierda del centro: así los pies de Cynthia caen en el medio de la plataforma)
 static const struct Subsprite sTrainerSubsprites_80x80[] =
 {
-    {.x = -41, .y = -40, .shape = SPRITE_SHAPE(64x64), .size = SPRITE_SIZE(64x64), .tileOffset = 0},
-    {.x = -41, .y =  24, .shape = SPRITE_SHAPE(32x16), .size = SPRITE_SIZE(32x16), .tileOffset = 64},
-    {.x =  -9, .y =  24, .shape = SPRITE_SHAPE(32x16), .size = SPRITE_SIZE(32x16), .tileOffset = 72},
-    {.x =  23, .y = -40, .shape = SPRITE_SHAPE(16x32), .size = SPRITE_SIZE(16x32), .tileOffset = 80},
-    {.x =  23, .y =  -8, .shape = SPRITE_SHAPE(16x32), .size = SPRITE_SIZE(16x32), .tileOffset = 88},
-    {.x =  23, .y =  24, .shape = SPRITE_SHAPE(16x16), .size = SPRITE_SIZE(16x16), .tileOffset = 96},
+    {.x = -45, .y = -40, .shape = SPRITE_SHAPE(64x64), .size = SPRITE_SIZE(64x64), .tileOffset = 0},
+    {.x = -45, .y =  24, .shape = SPRITE_SHAPE(32x16), .size = SPRITE_SIZE(32x16), .tileOffset = 64},
+    {.x = -13, .y =  24, .shape = SPRITE_SHAPE(32x16), .size = SPRITE_SIZE(32x16), .tileOffset = 72},
+    {.x =  19, .y = -40, .shape = SPRITE_SHAPE(16x32), .size = SPRITE_SIZE(16x32), .tileOffset = 80},
+    {.x =  19, .y =  -8, .shape = SPRITE_SHAPE(16x32), .size = SPRITE_SIZE(16x32), .tileOffset = 88},
+    {.x =  19, .y =  24, .shape = SPRITE_SHAPE(16x16), .size = SPRITE_SIZE(16x16), .tileOffset = 96},
 };
 
 static const struct SubspriteTable sTrainerSubspriteTable_80x80[] =
