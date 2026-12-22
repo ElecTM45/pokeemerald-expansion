@@ -1,5 +1,7 @@
 #include "global.h"
+#include "event_object_movement.h"
 #include "sprite.h"
+#include "constants/event_objects.h"
 #include "widescreen.h"
 
 EWRAM_DATA u8 gWideExtra = 0;
@@ -34,8 +36,25 @@ bool32 UpdateWideExtra(void)
     return TRUE;
 }
 
+// El personaje del mapa que FullDex muestra más chico (uno por vez)
+void WideVBlank_FieldSprites(void)
+{
+    for (u32 i = 0; i < OBJECT_EVENTS_COUNT; i++)
+    {
+        const struct ObjectEvent *objectEvent = &gObjectEvents[i];
+        const struct Sprite *sprite = &gSprites[objectEvent->spriteId];
+
+        if (!objectEvent->active || objectEvent->graphicsId != OBJ_EVENT_GFX_CYNTHIA || !sprite->inUse || sprite->invisible)
+            continue;
+        REG_WIDESCALETILES = 0x8000 | ((32 * 32 / 64) / 4) << 10 | sprite->oam.tileNum;
+        REG_WIDESCALE = 0xB700 | WIDE_OW_SCALE_NUM << 4 | WIDE_OW_SCALE_DEN;
+        break;
+    }
+}
+
 void WideVBlank_Field(void)
 {
+    WideVBlank_FieldSprites();
     if (gWideExtra == 0)
         return;
     REG_WIDEMAPBASE = ((u32)gWideTilemaps - EWRAM_START) >> 4;

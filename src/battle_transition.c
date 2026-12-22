@@ -22,6 +22,7 @@
 #include "util.h"
 #include "battle_setup.h"
 #include "data.h"
+#include "widescreen.h"
 #include "constants/field_effects.h"
 #include "constants/songs.h"
 #include "constants/trainers.h"
@@ -4124,6 +4125,7 @@ static void VBlankCB_BattleTransition(void)
     LoadOam();
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
+    WideVBlank_FieldSprites();
 }
 
 static void GetBg0TilemapDst(u16 **tileset)
