@@ -63,8 +63,23 @@ static const union AnimCmd sAnim_ChampionCynthia_Intro[] =
     ANIMCMD_END,
 };
 
+// Al perder (Platino no tiene animación de derrota: son los mismos cuadros originales). Entra todavía
+// señalando y, ya en su lugar, baja el brazo y cierra los ojos; el pelo se mueve un poco y queda quieto.
+static const union AnimCmd sAnim_ChampionCynthia_Defeat[] =
+{
+    ANIMCMD_FRAME(0, 60),
+    ANIMCMD_FRAME(1, 6),
+    ANIMCMD_FRAME(2, 8),
+    ANIMCMD_FRAME(3, 14),
+    ANIMCMD_FRAME(4, 14),
+    ANIMCMD_FRAME(3, 14),
+    ANIMCMD_FRAME(4, 14),
+    ANIMCMD_END,
+};
+
 static const union AnimCmd *const sAnims_ChampionCynthia[TRAINER_FRONT_ANIM_COUNT] =
 {
     [TRAINER_FRONT_ANIM_IDLE] = sAnim_ChampionCynthia_Idle,
+    [TRAINER_FRONT_ANIM_DEFEAT] = sAnim_ChampionCynthia_Defeat,
     [TRAINER_FRONT_ANIM_INTRO] = sAnim_ChampionCynthia_Intro,
 };
