@@ -46,9 +46,9 @@ static void DrawWideMetatileAt(s32, s32);
 static s32 MapPosToWideTilemapOffset(s32, s32);
 static void DrawMetatileToMaps(s32, const u16 *, u16 *, u16 *, u16 *);
 
-static struct FieldCameraOffset sFieldCameraOffset;
+struct FieldCameraOffset sFieldCameraOffset;
 static u8 sWideRowsToRedraw;
-static s16 sHorizontalCameraPan;
+s16 sHorizontalCameraPan;
 static s16 sVerticalCameraPan;
 static bool8 sBikeCameraPanFlag;
 static void (*sFieldCameraPanningCallback)(void);
