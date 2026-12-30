@@ -1,6 +1,7 @@
 #include "global.h"
 #include "event_object_movement.h"
 #include "sprite.h"
+#include "berry.h"
 #include "fieldmap.h"
 #include "main.h"
 #include "overworld.h"
@@ -27,10 +28,11 @@ extern struct TransitionData *sTransitionData;
 extern struct FieldCameraOffset sFieldCameraOffset;
 extern s16 sHorizontalCameraPan;
 extern u16 sSpritePaletteTags[];
+extern const u8 gBerryTreeObjectEventGraphicsIdTable[];
 extern u8 sSpriteOrder[];
 extern bool8 sLockFieldControls;
 
-#define ZOOM_VALUES 40
+#define ZOOM_VALUES 49
 
 static const struct
 {
@@ -84,6 +86,16 @@ static const struct
         WIDE_OW_SCALE_NUM,
         WIDE_OW_SCALE_DEN,
         (u32)&gTimeBlend, // la luz del momento, para pintar igual los mapas vecinos
+        // Las plantas de bayas: qué hay plantado, y sus gráficos según la etapa
+        OBJ_EVENT_GFX_BERRY_TREE,
+        offsetof(struct ObjectEventTemplate, trainerRange_berryTreeId),
+        offsetof(struct SaveBlock1, berryTrees),
+        (u32)gBerries,
+        sizeof(gBerries[0]),
+        offsetof(struct Berry, berryTreePicTable),
+        offsetof(struct Berry, berryTreePaletteSlotTable),
+        (u32)gBerryTreeObjectEventGraphicsIdTable,
+        sizeof(struct BerryTree),
     },
 };
 
